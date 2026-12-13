@@ -98,6 +98,9 @@ async function fullRender() {
 // Regenerate dist/sitemap.xml with live book URLs (#89) when a Convex
 // deployment URL is available (Vercel env or local .env). Best-effort: on any
 // failure the static public/sitemap.xml copied by vite build stays in place.
+// An empty result is legitimate, not an error: books are created only via the
+// staff-only library:create mutation and no seed inserts libraryBooks, so an
+// unseeded deployment returns [] from library:list.
 async function refreshSitemapWithBooks() {
   let convexUrl = process.env.VITE_CONVEX_URL;
   if (!convexUrl) {
@@ -122,19 +125,19 @@ async function refreshSitemapWithBooks() {
     const data = await res.json();
     const books = Array.isArray(data?.value) ? data.value : [];
     if (books.length === 0) {
-      console.log('[prerender] catalog empty — keeping static sitemap only.');
+      console.log('[prerender] catalog empty: library:list returned 0 books from the VITE_CONVEX_URL deployment (books are admin-created, no seed) — keeping static sitemap only.');
       return;
     }
     const sitemapPath = join(dist, 'sitemap.xml');
     let xml = readFileSync(sitemapPath, 'utf8');
     const today = new Date().toISOString().slice(0, 10);
-    const entries = books
-      .filter((b) => b && typeof b._id === 'string')
+    const validBooks = books.filter((b) => b && typeof b._id === 'string');
+    const entries = validBooks
       .map((b) => `  <url><loc>https://www.xamsadine.ai/books/${b._id}</loc><lastmod>${today}</lastmod><priority>0.7</priority></url>`)
       .join('\n');
     xml = xml.replace('</urlset>', `${entries}\n</urlset>`);
     writeFileSync(sitemapPath, xml);
-    console.log(`[prerender] sitemap: added ${books.length} book URLs.`);
+    console.log(`[prerender] sitemap: added ${validBooks.length} book URLs.`);
   } catch (err) {
     console.warn(`[prerender] dynamic sitemap skipped (${err?.message ?? err}) — keeping static sitemap.`);
   }
