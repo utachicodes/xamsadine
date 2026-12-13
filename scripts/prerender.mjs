@@ -95,19 +95,20 @@ async function fullRender() {
   }
 }
 
-// library:list caps results at take(50) (convex/library.ts). If a build ever
-// returns exactly that many, the catalog may hold more books than the sitemap
-// can see — warn loudly instead of truncating silently. Paginating the backend
-// query is a separate decision: convex/ is the source of truth shared with
-// xamsadine-mobile, so it must not change as a side effect of this script.
-const LIBRARY_LIST_LIMIT = 50;
+// library:listPage (convex/library.ts) is cursor-paginated, so the sitemap
+// can fetch the whole catalog instead of the take(50) cap on library:list
+// (which stays unchanged for web/mobile backward compat). Defensive bounds:
+// at most LIBRARY_MAX_PAGES pages of LIBRARY_PAGE_SIZE, and a repeated or
+// missing continueCursor stops the loop instead of spinning forever.
+const LIBRARY_PAGE_SIZE = 50;
+const LIBRARY_MAX_PAGES = 100;
 
 // Regenerate dist/sitemap.xml with live book URLs (#89) when a Convex
 // deployment URL is available (Vercel env or local .env). Best-effort: on any
 // failure the static public/sitemap.xml copied by vite build stays in place.
 // An empty result is legitimate, not an error: books are created only via the
 // staff-only library:create mutation and no seed inserts libraryBooks, so an
-// unseeded deployment returns [] from library:list.
+// unseeded deployment returns an empty first page from library:listPage.
 async function refreshSitemapWithBooks() {
   let convexUrl = process.env.VITE_CONVEX_URL;
   if (!convexUrl) {
@@ -132,31 +133,57 @@ async function refreshSitemapWithBooks() {
     return;
   }
   try {
-    const res = await fetch(`${convexUrl.replace(/\/$/, '')}/api/query`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: 'library:list', args: {} }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) throw new Error(`convex query ${res.status}`);
-    const data = await res.json();
-    const books = Array.isArray(data?.value) ? data.value : [];
+    const books = [];
+    let cursor = null;
+    let pagesFetched = 0;
+    let truncated = false;
+    for (;;) {
+      const res = await fetch(`${convexUrl.replace(/\/$/, '')}/api/query`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: 'library:listPage',
+          args: { paginationOpts: { numItems: LIBRARY_PAGE_SIZE, cursor } },
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) throw new Error(`convex query ${res.status}`);
+      const data = await res.json();
+      if (data?.status === 'error') throw new Error(`library:listPage: ${data.errorMessage ?? 'query failed'}`);
+      const value = data?.value;
+      if (!value || !Array.isArray(value.page)) {
+        throw new Error('library:listPage returned an unexpected shape (is the updated backend deployed to VITE_CONVEX_URL?)');
+      }
+      pagesFetched += 1;
+      books.push(...value.page);
+      if (value.isDone) break;
+      if (pagesFetched >= LIBRARY_MAX_PAGES) { truncated = true; break; }
+      if (typeof value.continueCursor !== 'string' || !value.continueCursor || value.continueCursor === cursor) {
+        throw new Error('library:listPage returned a missing or repeated continueCursor before isDone');
+      }
+      cursor = value.continueCursor;
+    }
     if (books.length === 0) {
-      console.log('[prerender] catalog empty: library:list returned 0 books from the VITE_CONVEX_URL deployment (books are admin-created, no seed) — keeping static sitemap only.');
+      console.log('[prerender] catalog empty: library:listPage returned 0 books from the VITE_CONVEX_URL deployment (books are admin-created, no seed) — keeping static sitemap only.');
       return;
     }
     const sitemapPath = join(dist, 'sitemap.xml');
     let xml = readFileSync(sitemapPath, 'utf8');
     const today = new Date().toISOString().slice(0, 10);
-    const validBooks = books.filter((b) => b && typeof b._id === 'string');
+    const seen = new Set();
+    const validBooks = books.filter((b) => {
+      if (!b || typeof b._id !== 'string' || seen.has(b._id)) return false;
+      seen.add(b._id);
+      return true;
+    });
     const entries = validBooks
       .map((b) => `  <url><loc>https://www.xamsadine.ai/books/${b._id}</loc><lastmod>${today}</lastmod><priority>0.7</priority></url>`)
       .join('\n');
     xml = xml.replace('</urlset>', `${entries}\n</urlset>`);
     writeFileSync(sitemapPath, xml);
-    console.log(`[prerender] sitemap: added ${validBooks.length} book URLs.`);
-    if (books.length >= LIBRARY_LIST_LIMIT) {
-      console.warn(`[prerender] warning: library:list returned ${books.length} books — hitting the take(${LIBRARY_LIST_LIMIT}) page limit — so more books may exist beyond this sitemap cap (backend pagination is a separate decision, shared with mobile).`);
+    console.log(`[prerender] sitemap: added ${validBooks.length} book URLs across ${pagesFetched} page(s)${truncated ? ` (stopped at defensive cap of ${LIBRARY_MAX_PAGES} pages)` : ''}.`);
+    if (truncated) {
+      console.warn(`[prerender] warning: library:listPage pagination hit the defensive ${LIBRARY_MAX_PAGES}-page cap (${LIBRARY_PAGE_SIZE} per page) — sitemap may be missing further books.`);
     }
   } catch (err) {
     console.warn(`[prerender] dynamic sitemap skipped (${err?.message ?? err}) — keeping static sitemap.`);
