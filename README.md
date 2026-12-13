@@ -23,7 +23,7 @@ XamSaDine combines an AI Islamic-knowledge assistant ("the Council") with educat
 - **Zero backend server** — every query, mutation, action, and webhook is a Convex function
 - **Chat memory** — persistent conversations per user, stored in Convex DB
 - **Rate limiting** — server-side quotas (5/hour, 20/day) with jailbreak detection
-- **283 tests** — Vitest suite covering intent classification, output filtering, citations, Hijri calendar, prompts, and utilities
+- **333 tests** — Vitest suite covering intent classification, output filtering, citations, Hijri calendar, prompts, and utilities
 - **Clean CI** — lint, test, and build pass on every PR
 
 ## Features
@@ -165,7 +165,7 @@ npm run dev:full
 npm run dev:full      # Frontend + Convex together
 npm run build         # Production build
 npm run lint          # ESLint (0 errors, 0 warnings)
-npm test              # Vitest (283 tests)
+npm test              # Vitest (333 tests)
 ```
 
 ## Rate Limits
