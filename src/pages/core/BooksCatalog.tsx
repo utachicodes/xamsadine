@@ -1,20 +1,31 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from 'convex/react';
+import { usePaginatedQuery } from 'convex/react';
 import { BookOpen, Search } from 'lucide-react';
 import { api } from '../../../convex/_generated/api';
 import { useTr } from '@/lib/i18n';
+import { Button } from '@/components/ui/button';
+
+// Matches the previous library:list take(50) window, so the first load (and
+// the client-side search scope over it) is unchanged; "load more" pages
+// beyond 50 instead of truncating there.
+const PAGE_SIZE = 50;
 
 // Public SEO catalog index (#89): the authenticated /library workspace keeps
-// its management UI; this page is the indexable storefront over the same
-// public library:list query.
+// its management UI; this page is the indexable storefront over the public
+// library:listPage query (no category selection here, so no category arg).
 const BooksCatalog = () => {
   const tr = useTr();
-  const books = useQuery(api.library.list, {});
+  const {
+    results: books,
+    isLoading,
+    status,
+    loadMore,
+  } = usePaginatedQuery(api.library.listPage, {}, { initialNumItems: PAGE_SIZE });
   const [q, setQ] = useState('');
 
   const filtered = useMemo(() => {
-    if (!books) return undefined;
+    if (isLoading) return undefined;
     const needle = q.trim().toLowerCase();
     if (!needle) return books;
     return books.filter(
@@ -23,7 +34,7 @@ const BooksCatalog = () => {
         b.author.toLowerCase().includes(needle) ||
         b.description.toLowerCase().includes(needle),
     );
-  }, [books, q]);
+  }, [books, isLoading, q]);
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
@@ -90,6 +101,20 @@ const BooksCatalog = () => {
             </li>
           ))}
         </ul>
+      )}
+
+      {(status === 'CanLoadMore' || status === 'LoadingMore') && filtered !== undefined && (
+        <div className="mt-10 flex justify-center">
+          <Button
+            variant="outline"
+            onClick={() => loadMore(PAGE_SIZE)}
+            disabled={status === 'LoadingMore'}
+          >
+            {status === 'LoadingMore'
+              ? tr({ en: 'Loading…', fr: 'Chargement…', ar: 'جارٍ التحميل…' })
+              : tr({ en: 'Load more', fr: 'Charger plus', ar: 'تحميل المزيد' })}
+          </Button>
+        </div>
       )}
     </div>
   );
