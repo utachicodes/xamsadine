@@ -1,4 +1,5 @@
 import { mutation, query } from "./_generated/server";
+import { paginationOptsValidator } from "convex/server";
 import { v, ConvexError } from "convex/values";
 import { getCurrentUserOrThrow, requireStaff } from "./authz";
 
@@ -14,6 +15,40 @@ export const list = query({
         .take(50);
     }
     return ctx.db.query("libraryBooks").order("desc").take(50);
+  },
+});
+
+// Paginated sibling of `list` (which stays take(50)-capped for backward
+// compatibility with web BooksCatalog and mobile). Summaries only — no
+// description/fileUrl/downloads — enough for the sitemap prerender (which
+// needs just `_id`) and catalog cards, at a fraction of the page payload.
+export const listPage = query({
+  args: {
+    category: v.optional(v.string()),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, args) => {
+    const base = args.category
+      ? ctx.db.query("libraryBooks").withIndex("category", (idx) => idx.eq("category", args.category!))
+      : ctx.db.query("libraryBooks");
+    const result = await base.order("desc").paginate(args.paginationOpts);
+    return {
+      ...result,
+      page: result.page.map((b) => ({
+        _id: b._id,
+        _creationTime: b._creationTime,
+        title: b.title,
+        author: b.author,
+        category: b.category,
+        language: b.language,
+        format: b.format,
+        coverUrl: b.coverUrl,
+        pages: b.pages,
+        featured: b.featured,
+        premium: b.premium,
+        updatedAt: b.updatedAt,
+      })),
+    };
   },
 });
 
