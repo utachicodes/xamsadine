@@ -20,10 +20,12 @@ export const list = query({
 
 // Paginated sibling of `list` (which stays take(50)-capped for backward
 // compatibility with other web callers and mobile). Summaries only — no
-// fileUrl/downloads — enough for the sitemap prerender (which needs just
-// `_id`) and catalog cards, at a fraction of the page payload. `description`
-// is kept because the web BooksCatalog card renders it and its client-side
-// search matches on it.
+// downloads — enough for the sitemap prerender (which needs just `_id`) and
+// catalog cards, at a fraction of the page payload. `description` is kept
+// because the web BooksCatalog card renders it and its client-side search
+// matches on it. `fileUrl` is kept because the mobile library screen renders
+// its Download button conditionally on it (and opens it); mobile does not
+// consume `downloads`.
 export const listPage = query({
   args: {
     category: v.optional(v.string()),
@@ -45,6 +47,7 @@ export const listPage = query({
         category: b.category,
         language: b.language,
         format: b.format,
+        fileUrl: b.fileUrl,
         coverUrl: b.coverUrl,
         pages: b.pages,
         featured: b.featured,
