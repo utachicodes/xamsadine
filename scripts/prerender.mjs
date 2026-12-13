@@ -95,6 +95,13 @@ async function fullRender() {
   }
 }
 
+// library:list caps results at take(50) (convex/library.ts). If a build ever
+// returns exactly that many, the catalog may hold more books than the sitemap
+// can see — warn loudly instead of truncating silently. Paginating the backend
+// query is a separate decision: convex/ is the source of truth shared with
+// xamsadine-mobile, so it must not change as a side effect of this script.
+const LIBRARY_LIST_LIMIT = 50;
+
 // Regenerate dist/sitemap.xml with live book URLs (#89) when a Convex
 // deployment URL is available (Vercel env or local .env). Best-effort: on any
 // failure the static public/sitemap.xml copied by vite build stays in place.
@@ -104,11 +111,21 @@ async function fullRender() {
 async function refreshSitemapWithBooks() {
   let convexUrl = process.env.VITE_CONVEX_URL;
   if (!convexUrl) {
-    try {
-      const envText = readFileSync(join(root, '.env'), 'utf8');
-      const m = envText.match(/^VITE_CONVEX_URL=(.+)$/m);
-      if (m) convexUrl = m[1].trim();
-    } catch { /* no local env */ }
+    // Env-file fallback: start with .env, then fill missing keys from
+    // .env.local, so .env takes precedence when both set it. This deliberately
+    // preserves prerender's existing .env-first behaviour (Vite itself gives
+    // .env.local priority) while closing the gap where a developer only
+    // populated .env.local, which Vite dev reads but prerender ignored.
+    for (const envFile of ['.env', '.env.local']) {
+      try {
+        const envText = readFileSync(join(root, envFile), 'utf8');
+        const m = envText.match(/^VITE_CONVEX_URL=(.+)$/m);
+        if (m) {
+          convexUrl = m[1].trim();
+          break;
+        }
+      } catch { /* no local env file */ }
+    }
   }
   if (!convexUrl) {
     console.log('[prerender] no VITE_CONVEX_URL — keeping static sitemap only.');
@@ -138,6 +155,9 @@ async function refreshSitemapWithBooks() {
     xml = xml.replace('</urlset>', `${entries}\n</urlset>`);
     writeFileSync(sitemapPath, xml);
     console.log(`[prerender] sitemap: added ${validBooks.length} book URLs.`);
+    if (books.length >= LIBRARY_LIST_LIMIT) {
+      console.warn(`[prerender] warning: library:list returned ${books.length} books — hitting the take(${LIBRARY_LIST_LIMIT}) page limit — so more books may exist beyond this sitemap cap (backend pagination is a separate decision, shared with mobile).`);
+    }
   } catch (err) {
     console.warn(`[prerender] dynamic sitemap skipped (${err?.message ?? err}) — keeping static sitemap.`);
   }
