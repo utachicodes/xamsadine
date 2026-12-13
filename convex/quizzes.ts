@@ -19,10 +19,16 @@ export const getTodayQuiz = query({
   args: {},
   handler: async (ctx) => {
     const today = new Date().setHours(0, 0, 0, 0);
-    return ctx.db
+    const quiz = await ctx.db
       .query("dailyQuizzes")
       .withIndex("date", (q) => q.eq("date", today))
       .first();
+    if (!quiz) return null;
+    // Never expose correctIndex pre-answer — any client could read it and
+    // pick the right option without answering. The answer is revealed
+    // post-answer by submitAnswer (and getTodaysAttempt on revisit).
+    const { correctIndex: _correctIndex, ...publicQuiz } = quiz;
+    return publicQuiz;
   },
 });
 
@@ -135,10 +141,16 @@ export const getTodaysAttempt = query({
       .withIndex("date", (q) => q.eq("date", today))
       .first();
     if (!quiz) return null;
-    return ctx.db
+    const attempt = await ctx.db
       .query("quizAttempts")
       .withIndex("quizId", (q) => q.eq("quizId", quiz._id))
       .filter((q) => q.eq(q.field("userId"), user._id))
       .first();
+    if (!attempt) return null;
+    // Post-answer reveal (mirrors submitAnswer): a persisted attempt means
+    // the user already answered, so correctIndex/explanation are safe to
+    // include here — revisit screens must read them from this response,
+    // never from getTodayQuiz (which strips correctIndex pre-answer).
+    return { ...attempt, correctIndex: quiz.correctIndex, explanation: quiz.explanation };
   },
 });
