@@ -7,7 +7,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" /></a>
   <img src="https://img.shields.io/badge/stack-React%20%2B%20Convex-34D399" alt="Stack" />
   <img src="https://img.shields.io/badge/AI-Fanar-3B82F6" alt="AI" />
-  <img src="https://img.shields.io/badge/i18n-FR%20%2F%20EN%20%2F%20AR-F59E0B" alt="i18n" />
+  <img src="https://img.shields.io/badge/i18n-FR%20%2F%20EN%20%2F%20AR%20%2F%20WO-F59E0B" alt="i18n" />
 </div>
 
 ---
@@ -19,10 +19,10 @@ XamSaDine combines an AI Islamic-knowledge assistant ("the Council") with educat
 ## Highlights
 
 - **Server-authoritative AI** — methodology enforced server-side, not in prompts the user can override
-- **Hybrid intent classifier** — Two-tier classifier (Abbas et al., 2026): LLM primary + embedding fallback, with keyword fast-path for greetings. 100% accuracy on 70-query benchmark across 9 intent types.
+- **Hybrid intent classifier** — Two-tier classifier (Abbas et al., 2026): LLM primary + embedding fallback, with keyword fast-path for greetings. 100% accuracy on 76-query benchmark across 10 intent types.
 - **Zero backend server** — every query, mutation, action, and webhook is a Convex function
 - **Chat memory** — persistent conversations per user, stored in Convex DB
-- **Rate limiting** — server-side quotas (5/hour, 20/day) with jailbreak detection
+- **Rate limiting** — per-tier server-side quotas (free: 5/hour, 20/day; Student and Pro scale up further — see [Rate Limits](#rate-limits)) with jailbreak detection
 - **333 tests** — Vitest suite covering intent classification, output filtering, citations, Hijri calendar, prompts, and utilities
 - **Clean CI** — lint, test, and build pass on every PR
 
@@ -36,13 +36,11 @@ XamSaDine combines an AI Islamic-knowledge assistant ("the Council") with educat
 | **Chat Memory** | Persistent conversations — create, switch, and delete past chats |
 | **Library** | Downloadable Islamic books across Qur'an, hadith, fiqh, and aqeedah |
 | **Classes** | Structured courses with lessons and video content |
-| **Podcasts** | Audio content with categories and play tracking |
 | **Events** | Community events with registration |
-| **Community** | Circles, membership, and posts |
 | **Gamification** | XP, ranks (Talib → Murid → Bahith → Alim → Faqih), daily streaks, quizzes |
 | **Journal** | Personal journal with mood tracking, gratitude, and reflection templates |
 | **Period Tracker** | Cycle tracking with qadaa fasting scheduler *(available to female users)* |
-| **Tools** | Hijri calendar, Zakat calculator |
+| **Tools** | Hijri calendar, Zakat calculator, Qibla finder |
 
 ## Intent Classifier Architecture
 
@@ -61,7 +59,7 @@ User query
   │   └─ confidence < 0.5 → fall through to Tier 2
   │
   └─ Tier 2: Embedding fallback (bag-of-words cosine similarity)
-      └─ 56 prototypes across 9 intents × 2 languages
+      └─ 66 prototypes across 10 intents × 2 languages (EN + AR)
 ```
 
 ### Intent types
@@ -71,8 +69,9 @@ User query
 | `greeting` | Direct response | No | No |
 | `prayer_times` | Direct response | No | No |
 | `islamic_calendar` | Direct response | No | No |
-| `zakat_calculation` | Direct response (link to calculator) | No | No |
+| `zakat_calculation` | Direct response (current nisab thresholds + calculator link) | No | No |
 | `inheritance_calculation` | Direct response (guidance) | No | No |
+| `verify_hadith` | Deterministic lookup against the curated hadith-verification table (no LLM) | No | No |
 | `fiqh_ruling` | RAG-grounded LLM with citation tags | Yes | Yes |
 | `quran_retrieval` | RAG-grounded LLM with citation tags | Yes | Yes |
 | `dua_lookup` | Database search → LLM fallback | Yes | Yes |
@@ -88,7 +87,7 @@ User query
 
 | Test | Accuracy |
 |------|----------|
-| Overall (70 queries, 9 intents, EN+AR) | **100%** |
+| Overall (76 queries, 10 intents) | **100%** |
 | Greetings (keyword fast-path) | **100%** |
 | Calculation intents (zakat + inheritance) | **100%** |
 | Retrieval intents (fiqh + quran + general) | **100%** |
@@ -121,7 +120,7 @@ graph TD
 | Backend | **Convex** — auth, database, serverless functions, file storage, HTTP routes |
 | Auth | Convex Auth (`@convex-dev/auth`), Password provider |
 | AI | Fanar API (OpenAI-compatible) + hybrid intent classifier (LLM + embedding fallback) + RAG over uploaded sources |
-| i18n | French / English / Arabic |
+| i18n | French / English / Arabic / Wolof |
 | Hosting | Vercel (frontend) + Convex (backend) |
 
 ## Getting Started
@@ -164,20 +163,21 @@ npm run dev:full
 ```bash
 npm run dev:full      # Frontend + Convex together
 npm run build         # Production build
-npm run lint          # ESLint (0 errors, 0 warnings)
+npm run lint          # ESLint (0 errors, 1 warning)
 npm test              # Vitest (333 tests)
 ```
 
 ## Rate Limits
 
-The Council is rate-limited server-side:
+The Council is rate-limited server-side, per subscription tier (`convex/subscriptionLimits.ts`):
 
-| Limit | Window |
-|-------|--------|
-| 5 questions | Per hour |
-| 20 questions | Per day |
+| Tier | Per hour | Per day | Per month |
+|------|----------|---------|-----------|
+| Free (default) | 5 questions | 20 questions | — |
+| Student | 10 questions | 50 questions | 500 questions |
+| Pro | 30 questions | 200 questions | 2,000 questions |
 
-Simple greetings are not counted against the quota.
+Simple greetings and direct tool responses (prayer times, zakat nisab, hadith verification) are not counted against the quota.
 
 ## Contributing
 
