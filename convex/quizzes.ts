@@ -5,6 +5,12 @@ import { getCurrentUserOrThrow, getCurrentUser, requireStaff } from "./authz";
 export const list = query({
   args: { date: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    // Staff-only: returns full docs incl. correctIndex/explanation, which
+    // the ManageQuizzes edit form prefills from. Without this gate any
+    // client could call list({ date: today }) and read today's answer
+    // pre-answer, bypassing getTodayQuiz's stripping. Matches the
+    // requireStaff gate on create/update/remove below.
+    await requireStaff(ctx);
     if (args.date) {
       return ctx.db
         .query("dailyQuizzes")
@@ -24,10 +30,11 @@ export const getTodayQuiz = query({
       .withIndex("date", (q) => q.eq("date", today))
       .first();
     if (!quiz) return null;
-    // Never expose correctIndex pre-answer — any client could read it and
-    // pick the right option without answering. The answer is revealed
-    // post-answer by submitAnswer (and getTodaysAttempt on revisit).
-    const { correctIndex: _correctIndex, ...publicQuiz } = quiz;
+    // Never expose correctIndex/explanation pre-answer — any client could
+    // read the answer (directly, or via an explanation that says why the
+    // correct option is right) and pick it without answering. Both are
+    // revealed post-answer by submitAnswer (and getTodaysAttempt on revisit).
+    const { correctIndex: _correctIndex, explanation: _explanation, ...publicQuiz } = quiz;
     return publicQuiz;
   },
 });
@@ -150,7 +157,7 @@ export const getTodaysAttempt = query({
     // Post-answer reveal (mirrors submitAnswer): a persisted attempt means
     // the user already answered, so correctIndex/explanation are safe to
     // include here — revisit screens must read them from this response,
-    // never from getTodayQuiz (which strips correctIndex pre-answer).
+    // never from getTodayQuiz (which strips correctIndex/explanation pre-answer).
     return { ...attempt, correctIndex: quiz.correctIndex, explanation: quiz.explanation };
   },
 });
