@@ -41,7 +41,7 @@ Thank you for your interest in contributing! This guide will help you get starte
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 26.x (see `engines` in `package.json`)
 - A [Convex](https://convex.dev) account (free tier works)
 
 ### Environment Variables
