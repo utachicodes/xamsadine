@@ -33,6 +33,7 @@ All notable changes to XamSaDine are documented here.
 - **Chat memory persisted server-side** — Conversations stored in Convex DB instead of localStorage. Each user can have multiple conversations, switch between them, and delete them.
 
 ### Fixed
+- **Security dependency fixes (#116, 2026-12-13)** — Upgraded `convex` ^1.41.0 → ^1.48.0 (GHSA-QW8J-4XJ7-6F28, CLI DNS-rebinding), `@convex-dev/auth` ^0.0.93 → ^0.0.100 (CVE-2026-141544, OTP brute-force), and `@auth/core` ^0.37.4 → ^0.41.1 (peer required by `@convex-dev/auth` ^0.0.100).
 - **Settings page missing imports** — Added missing `Button` and `Crown` imports and the `canCustomizeTheme` variable in `src/pages/user/Settings.tsx`.
 - **Login signup flow** — Fixed the multi-step signup to properly gate gender selection before account creation.
 - **Lint warnings** — Removed unused exports from `PeriodOnboarding.tsx` (react-refresh warnings).
