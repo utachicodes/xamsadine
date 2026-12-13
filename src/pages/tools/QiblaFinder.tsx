@@ -33,7 +33,10 @@ function distanceToKaaba(lat: number, lng: number): number {
 
 const QiblaFinder: React.FC = () => {
   const { language } = useLanguage();
-  const t = (en: string, fr: string, ar?: string) => (language === "ar" && ar ? ar : language === "fr" ? fr : en);
+  const t = React.useCallback(
+    (en: string, fr: string, ar?: string) => (language === "ar" && ar ? ar : language === "fr" ? fr : en),
+    [language]
+  );
 
   const [coords, setCoords] = React.useState<{ lat: number; lng: number } | null>(null);
   const [heading, setHeading] = React.useState<number | null>(null);

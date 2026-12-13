@@ -163,7 +163,7 @@ npm run dev:full
 ```bash
 npm run dev:full      # Frontend + Convex together
 npm run build         # Production build
-npm run lint          # ESLint (0 errors, 1 warning)
+npm run lint          # ESLint (0 errors, 0 warnings)
 npm test              # Vitest (333 tests)
 ```
 
