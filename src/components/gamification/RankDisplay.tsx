@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trophy, Star, Flame, Zap, BookOpen, Compass, Search, GraduationCap, Crown, Award } from 'lucide-react';
+import { Star, Flame, Zap, BookOpen, Compass, Search, GraduationCap, Crown, Award } from 'lucide-react';
 import { useTr } from '@/lib/i18n';
 import { RANKS, Rank } from '@/types/gamification';
 

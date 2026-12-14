@@ -8,7 +8,6 @@ import { useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { useTr } from "@/lib/i18n";
 import { ThemeCustomizer } from "@/components/settings/ThemeCustomizer";
-import { CreditUsageWidget } from "@/components/subscription/CreditUsageWidget";
 import { resetOnboardingTutorial } from "@/components/onboarding/OnboardingTutorial";
 import { Globe, Palette, PlayCircle, User, Users, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";

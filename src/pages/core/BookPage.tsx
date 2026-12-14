@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from 'convex/react';
 import { BookOpen, Download, MessageSquare } from 'lucide-react';

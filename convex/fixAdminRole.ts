@@ -1,5 +1,5 @@
 import { mutation } from "./_generated/server";
-import { v, ConvexError } from "convex/values";
+import { v } from "convex/values";
 import { requireAdmin } from "./authz";
 
 export const fix = mutation({

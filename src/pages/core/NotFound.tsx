@@ -1,7 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { logger } from "@/lib/logger";
-import { useLanguage } from "@/contexts/LanguageContext";
 import { motion } from "framer-motion";
 import { Compass, Home, ArrowLeft } from "lucide-react";
 import { useTr } from "@/lib/i18n";
@@ -15,7 +14,6 @@ const arabicPhrases = [
 
 const NotFound = () => {
   const location = useLocation();
-  const { t, language } = useLanguage();
   const tr = useTr();
   const [phrase] = useState(() =>
     arabicPhrases[Math.floor(Math.random() * arabicPhrases.length)]

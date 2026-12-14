@@ -1,7 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { v, ConvexError } from "convex/values";
-import { getCurrentUserOrThrow, requireStaff } from "./authz";
+import { requireStaff } from "./authz";
 
 export const list = query({
   args: {

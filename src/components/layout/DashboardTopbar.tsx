@@ -7,7 +7,6 @@ import {
   HelpCircle,
   ChevronRight,
   LogOut,
-  Globe,
   X,
   type LucideIcon,
   LayoutDashboard,

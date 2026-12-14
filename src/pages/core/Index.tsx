@@ -1,4 +1,3 @@
-import React from 'react';
 import HeroSection from '@/components/landing/HeroSection';
 import ProductDemo from '@/components/landing/ProductDemo';
 import CouncilDiagram from '@/components/landing/CouncilDiagram';

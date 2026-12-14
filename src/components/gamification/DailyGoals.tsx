@@ -16,14 +16,13 @@ interface DailyGoalsProps {
   streak?: number;
 }
 
-export const DailyGoals: React.FC<DailyGoalsProps> = ({ streak }) => {
+export const DailyGoals: React.FC<DailyGoalsProps> = () => {
   const tr = useTr();
 
   const quranProgress = useQuery(api.quranProgress.get);
   const todayPrayers = useQuery(api.prayers.getToday);
   const todayJournal = useQuery(api.journal.getTodayEntries);
 
-  const today = new Date().toISOString().split('T')[0];
 
   const goals: DailyGoal[] = [
     {

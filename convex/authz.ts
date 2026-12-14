@@ -1,5 +1,5 @@
 import { ConvexError } from "convex/values";
-import { Doc, Id } from "./_generated/dataModel";
+import { Doc } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
 export type Role = "user" | "moderator" | "admin" | "system";
