@@ -2,6 +2,7 @@ import { mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import { requireAdmin } from "./authz";
+import type { Id } from "./_generated/dataModel";
 
 // One-time fix: reset a specific user's XP to a correct value.
 // Run via: npx convex run seed:resetXp --email "you@example.com" --xp 0
@@ -26,7 +27,7 @@ export const createAdmin = mutation({
     password: v.string(),
     name: v.optional(v.string()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ success: boolean; userId: Id<"users">; promoted?: boolean }> => {
     const adminEmails = (process.env.ADMIN_EMAILS ?? "")
       .split(",")
       .map((e) => e.trim().toLowerCase())
@@ -62,7 +63,7 @@ export const createAdmin = mutation({
     }
 
     // Create user with hashed password
-    const userId = await ctx.runMutation(internal.users.createUser, {
+    const userId: Id<"users"> = await ctx.runMutation(internal.users.createUser, {
       email: args.email,
       name: args.name ?? args.email.split("@")[0],
       password: args.password,

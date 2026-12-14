@@ -39,7 +39,7 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: { category: { type: "string" } },
-      required: [],
+      required: [] as string[],
     },
   },
 ];
