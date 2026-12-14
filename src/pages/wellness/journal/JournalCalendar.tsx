@@ -1,4 +1,3 @@
-import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, isSameDay, isToday } from 'date-fns';
 import { startOfDayUTC } from '@/lib/utils';

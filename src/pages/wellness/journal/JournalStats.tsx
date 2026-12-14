@@ -1,4 +1,3 @@
-import React from 'react';
 import { BookOpen, Flame, BarChart2, Tag } from 'lucide-react';
 import { MOODS } from './journalConstants';
 

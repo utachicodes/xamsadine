@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Droplets, Calendar, BarChart2, Settings, Moon, Zap, Activity, Wind, Frown, ArrowDown, Thermometer, Cookie, Smile, CheckCircle, SmilePlus, Meh, Frown as FrownIcon, CloudRain, Zap as ZapIcon, BatteryLow } from 'lucide-react';
+import { Heart, Droplets, Calendar, BarChart2, Settings, Moon, Zap, Activity, Wind, ArrowDown, Thermometer, Cookie, Smile, CheckCircle, SmilePlus, Meh, Frown as FrownIcon, CloudRain, Zap as ZapIcon, BatteryLow } from 'lucide-react';
 
 export const FLOW_OPTIONS = [
   { key: 'none',     en: 'None',     fr: 'Aucun', ar: 'لا شيء',    color: 'border-border bg-muted/30 text-muted-foreground' },
