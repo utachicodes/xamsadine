@@ -16,7 +16,7 @@ const EMPTY = {
   options: ["", "", "", ""],
   correctIndex: "0",
   explanation: "",
-  difficulty: "easy" as const,
+  difficulty: "easy" as "easy" | "medium" | "hard",
   category: "general",
 };
 
