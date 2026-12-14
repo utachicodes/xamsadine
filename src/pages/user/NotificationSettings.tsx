@@ -7,7 +7,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/auth/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import {
@@ -107,7 +106,6 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 
 const NotificationSettings: React.FC = () => {
   const { language } = useLanguage();
-  const { profile } = useAuth();
 
   // Convex hooks — the modules are not yet in generated types, so we cast.
   const getVapidPublicKey = useAction((api as any).webPush.getVapidPublicKey);

@@ -1,6 +1,6 @@
 import React from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Compass, MapPin, RotateCcw, AlertCircle, Loader2 } from "lucide-react";
+import { Compass, MapPin, AlertCircle, Loader2 } from "lucide-react";
 
 const KAABA_LAT = 21.4225;
 const KAABA_LNG = 39.8262;
@@ -46,7 +46,6 @@ const QiblaFinder: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
 
   const qiblaBearing = coords ? calculateQiblaBearing(coords.lat, coords.lng) : 0;
-  const arrowAngle = heading !== null ? (qiblaBearing - heading + 360) % 360 : qiblaBearing;
   const distance = coords ? distanceToKaaba(coords.lat, coords.lng) : 0;
 
   // Get geolocation

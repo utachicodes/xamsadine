@@ -1,5 +1,4 @@
 import { mutation } from "./_generated/server";
-import { v } from "convex/values";
 
 const loc = (en: string, fr: string) => ({ en, fr });
 
@@ -151,7 +150,6 @@ const AZKAR = [
   { catIdx: 5, arabicText: "اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ", transliteration: "Allahumma salli wa sallim wa barik 'ala sayyidina Muhammadin", translation: loc("O Allah, send prayers, peace, and blessings upon our master Muhammad.", "Ô Allah, envoie des prières, la paix et les bénédictions sur notre maître Muhammad."), source: "Darimi", repeatCount: 100 },
 ];
 
-const SEED_META_KEY = "dua_azkar_seeded";
 
 export const seedDuas = mutation({
   args: {},

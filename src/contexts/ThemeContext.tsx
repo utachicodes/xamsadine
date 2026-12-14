@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/auth/AuthContext';
 import type { CustomTheme, ThemeColors, ThemeMode, HarmonyMode } from '@/types/theme';
-import { DEFAULT_LIGHT, DEFAULT_DARK, FONT_MAP, DENSITY_RADIUS } from '@/types/theme';
+import { DEFAULT_LIGHT, FONT_MAP, DENSITY_RADIUS } from '@/types/theme';
 
 const STORAGE_KEY = 'xamsadine-theme';
 const LEGACY_STORAGE_KEY = 'gestus-theme';

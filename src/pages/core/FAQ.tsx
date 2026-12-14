@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, Minus, HelpCircle, ArrowRight } from 'lucide-react';
 import { useState } from 'react';

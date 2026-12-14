@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useAuth } from '@/auth/AuthContext';
 import en from '@/i18n/translations/en';
 import fr from '@/i18n/translations/fr';
 import ar from '@/i18n/translations/ar';
@@ -28,7 +27,6 @@ export const useLanguage = () => {
 };
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
 
   const readStored = (): Language => {
     if (typeof window !== 'undefined') {

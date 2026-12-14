@@ -1,4 +1,3 @@
-import React from "react";
 import PricingComparison from "@/components/landing/PricingComparison";
 
 const Pricing = () => {

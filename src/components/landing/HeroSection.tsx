@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Send, BookOpen, ShieldCheck, Coins, MoonStar, Mic, type LucideIcon } from 'lucide-react';

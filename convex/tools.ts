@@ -192,7 +192,7 @@ The system is not fully certain about this query. Apply the Silence Rule aggress
 
 // ── General Islamic knowledge prompt builder ───────────────────────────────────
 
-function buildGeneralIslamicPrompt(language?: string, madhab?: string, confidence?: number): LLMRequired {
+function buildGeneralIslamicPrompt(language?: string, _madhab?: string, confidence?: number): LLMRequired {
   const lang = (language || "en").toLowerCase();
   const langName = lang.startsWith("fr") ? "French" : lang.startsWith("ar") ? "Arabic" : lang.startsWith("wo") ? "Wolof" : "English";
 

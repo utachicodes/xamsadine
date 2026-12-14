@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { GripVertical, ChevronDown, ChevronUp, Star, HelpCircle } from 'lucide-react';
 import { useTr, type Loc } from '@/lib/i18n';

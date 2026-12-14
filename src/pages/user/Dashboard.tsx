@@ -8,7 +8,6 @@ import { useProfileStats } from "@/data/profile";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 
-type LanguageCode = "fr" | "en" | "ar";
 
 
 interface DailyData {
@@ -26,19 +25,7 @@ const getCurrentDate = () => {
   return today.toISOString().split('T')[0];
 };
 
-const getCurrentDateFormatted = (format: 'US' | 'EU' | 'ISO') => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
 
-  switch (format) {
-    case 'US': return `${month}/${day}/${year}`;
-    case 'EU': return `${day}-${month}-${year}`;
-    case 'ISO': return `${year}-${month}-${day}`;
-    default: return `${year}-${month}-${day}`;
-  }
-};
 
 const MOCK_DAILY: DailyData = {
   gregorianDate: getCurrentDate(),

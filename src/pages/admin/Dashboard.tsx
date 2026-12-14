@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Users, MessageSquare, FileText, Settings, Activity, Calendar, Video, BookOpen, Headphones, Database, DollarSign, TrendingUp, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ export const AdminDashboard = () => {
   const stats = useQuery(api.stats.dashboard, {});
   const fetchPostHogStats = useAction(api.posthog.fetchPostHogStats);
   const [phStats, setPhStats] = useState<PostHogStats | null>(null);
-  const [phLoading, setPhLoading] = useState(true);
+  const [, setPhLoading] = useState(true);
 
   useEffect(() => {
     fetchPostHogStats().then((result) => {

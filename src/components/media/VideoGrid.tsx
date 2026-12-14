@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { MediaContent } from '@/types/ecosystem';
 import { Button } from '@/components/ui/button';
 import { PlayCircle, Clock } from 'lucide-react';

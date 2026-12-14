@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useAuth } from '@/auth/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getGuestKey } from '@/lib/guest';
 import { logger } from '@/lib/logger';
 import { useTr } from '@/lib/i18n';
@@ -211,7 +211,6 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
   const { toast } = useToast();
   const { language } = useLanguage();
   const tr = useTr();
-  const navigate = useNavigate();
   const { canAskCouncil, hourlyRemaining, dailyRemaining, hourlyLimit, dailyLimit, monthlyRemaining, monthlyLimit } = useSubscription();
   const generate = useAction(api.llm.generate);
   const reportError = useMutation(api.messageReports.reportError);

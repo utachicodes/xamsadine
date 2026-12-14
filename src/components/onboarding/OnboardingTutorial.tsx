@@ -132,7 +132,6 @@ export function OnboardingTutorial() {
   const [spotlight, setSpotlight] = useState<DOMRect | null>(null);
   const isMobile = useIsMobile();
   const highlightRef = useRef<Element | null>(null);
-  const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
   // Determine steps based on user gender
   const steps = React.useMemo(() => {

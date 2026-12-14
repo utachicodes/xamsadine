@@ -1,8 +1,7 @@
 import * as React from "react";
 import { logger } from "@/lib/logger";
-import { Settings, Save, RefreshCw, CheckCircle, XCircle, Loader2, TestTube } from "lucide-react";
+import { Settings, Save, CheckCircle, XCircle, Loader2, TestTube } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { useTr } from "@/lib/i18n";
 import { api } from "../../../convex/_generated/api";
 import { useQuery, useMutation } from "convex/react";

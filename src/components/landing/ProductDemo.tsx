@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTr, type Loc } from '@/lib/i18n';
 
