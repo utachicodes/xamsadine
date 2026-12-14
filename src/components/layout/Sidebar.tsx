@@ -115,7 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, onToggleCollapsed, 
     onNavigate?.();
   };
 
-  const tr = (l: Label) => l[language] ?? l.en;
+  const tr = (l: Label) => (language === 'fr' || language === 'ar' ? l[language] : l.en);
 
   const isActive = (path: string) =>
     location.pathname === path || location.pathname.startsWith(path + '/');

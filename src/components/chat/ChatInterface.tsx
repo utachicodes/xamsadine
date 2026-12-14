@@ -17,7 +17,7 @@ import { useSubscription } from '@/data/subscription';
 import { verifyCitations, type CitationWarning } from '@/lib/verifyCitations';
 import { api } from '../../../convex/_generated/api';
 import { useAction, useQuery, useMutation } from 'convex/react';
-import type { Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../../convex/_generated/dataModel';
 
 interface LocalMessage {
   id: string;
@@ -230,8 +230,8 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
     });
   };
 
-  const conversations = useQuery(api.conversations.listByUser);
-  const serverMessages = useQuery(
+  const conversations: Doc<"conversations">[] | undefined = useQuery(api.conversations.listByUser);
+  const serverMessages: Doc<"messages">[] | undefined = useQuery(
     api.conversations.getMessages,
     activeConversationId ? { conversationId: activeConversationId } : 'skip'
   );

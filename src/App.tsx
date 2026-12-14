@@ -77,7 +77,7 @@ const PageShell = () => (
 
 // Locale-prefixed URLs (#87): routes are declared as ":lang?/path" so both
 // /pricing and /ar/pricing match; this syncs the language from the prefix.
-const LocaleSync = () => {
+const LocaleSync = (): null => {
   const { pathname } = useLocation();
   const { language, setLanguage } = useLanguage();
   useEffect(() => {

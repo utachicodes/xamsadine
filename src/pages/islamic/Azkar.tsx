@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/PageHeader';
-import type { Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../../convex/_generated/dataModel';
 
 const TYPE_ICONS: Record<string, LucideIcon> = {
   morning: Sun,
@@ -42,8 +42,8 @@ export default function Azkar() {
   const [activeTab, setActiveTab] = useState('all');
   const [tappedId, setTappedId] = useState<string | null>(null);
 
-  const categories = useQuery(api.azkar.listAzkarCategories);
-  const azkarList = useQuery(
+  const categories: Doc<"azkarCategories">[] | undefined = useQuery(api.azkar.listAzkarCategories);
+  const azkarList: (Doc<"azkar"> & { currentCount: number })[] | undefined = useQuery(
     api.azkar.getTodayAzkarProgress,
     selectedCat ? { categoryId: selectedCat } : undefined,
   );

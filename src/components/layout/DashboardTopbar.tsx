@@ -79,7 +79,7 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
   const navigate = useNavigate();
   const { user, profile, signOut } = useAuth();
   const { language, setLanguage } = useLanguage();
-  const tr = (l: Label) => l[language] ?? l.en;
+  const tr = (l: Label) => (language === 'fr' || language === 'ar' ? l[language] : l.en);
 
   const [query, setQuery] = React.useState('');
   const [open, setOpen] = React.useState(false);

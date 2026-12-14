@@ -22,7 +22,7 @@ const EMPTY = {
 
 export default function ManageQuizzes() {
   const tr = useTr();
-  const quizzes = useQuery(api.quizzes.list) ?? [];
+  const quizzes: Doc<"dailyQuizzes">[] = useQuery(api.quizzes.list) ?? [];
   const createQuiz = useMutation(api.quizzes.create);
   const updateQuiz = useMutation(api.quizzes.update);
   const removeQuiz = useMutation(api.quizzes.remove);

@@ -65,7 +65,7 @@ function setMeta(selector: string, attr: string, key: string, content: string) {
   el.setAttribute('content', content);
 }
 
-export function RouteMeta() {
+export function RouteMeta(): null {
   const { pathname } = useLocation();
   const { language } = useLanguage();
 

@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/layout/PageHeader';
-import type { Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../../convex/_generated/dataModel';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Sun,
@@ -50,14 +50,14 @@ export default function Duas() {
   const [search, setSearch] = useState('');
   const [showFavorites, setShowFavorites] = useState(false);
 
-  const categories = useQuery(api.duas.listDuaCategories);
+  const categories: Doc<"duaCategories">[] | undefined = useQuery(api.duas.listDuaCategories);
   const duas = useQuery(api.duas.listDuas, selectedCat ? { categoryId: selectedCat } : undefined);
   const searchResults = useQuery(api.duas.searchDuas, search.length >= 2 ? { query: search } : 'skip');
   const favoriteIds = useQuery(api.duas.getUserFavorites);
   const toggleFavorite = useMutation(api.duas.toggleFavorite);
   const favoriteDuas = useQuery(api.duas.getFavoriteDuas, showFavorites ? undefined : 'skip');
 
-  const displayDuas = useMemo(() => {
+  const displayDuas: Doc<"duas">[] = useMemo(() => {
     if (search.length >= 2 && searchResults) return searchResults;
     if (showFavorites && favoriteDuas) return favoriteDuas;
     return duas ?? [];
