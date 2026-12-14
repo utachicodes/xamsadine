@@ -51,7 +51,7 @@ export default function Duas() {
   const [showFavorites, setShowFavorites] = useState(false);
 
   const categories: Doc<"duaCategories">[] | undefined = useQuery(api.duas.listDuaCategories);
-  const duas = useQuery(api.duas.listDuas, selectedCat ? { categoryId: selectedCat } : undefined);
+  const duas = useQuery(api.duas.listDuas, selectedCat ? { categoryId: selectedCat } : {});
   const searchResults = useQuery(api.duas.searchDuas, search.length >= 2 ? { query: search } : 'skip');
   const favoriteIds = useQuery(api.duas.getUserFavorites);
   const toggleFavorite = useMutation(api.duas.toggleFavorite);

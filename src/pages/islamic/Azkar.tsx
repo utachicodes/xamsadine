@@ -48,7 +48,7 @@ export default function Azkar() {
   // shape, so narrow at the boundary.
   const azkarList = useQuery(
     api.azkar.getTodayAzkarProgress,
-    selectedCat ? { categoryId: selectedCat } : undefined,
+    selectedCat ? { categoryId: selectedCat } : {},
   ) as unknown as ((Doc<"azkar"> & { currentCount: number })[] | undefined);
   const stats = useQuery(api.azkar.getAzkarStats);
   const logProgress = useMutation(api.azkar.logAzkarProgress);

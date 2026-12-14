@@ -153,7 +153,7 @@ Write clear, concise commit messages:
 
 ## Style Guide
 
-- **TypeScript** — prefer typed code over `any` where practical. Note the current gates are not strict: `tsconfig.app.json` sets `strict: false` (with `noUnusedLocals`, `noUnusedParameters`, and `noImplicitAny` on) and ESLint disables `@typescript-eslint/no-explicit-any` / `no-unused-vars`. Tightening those is tracked as separate scoped work — don't flip them casually in unrelated PRs
+- **TypeScript** — prefer typed code over `any` where practical. Note the current gates: `tsconfig.app.json` is strict, with `noUnusedLocals`, `noUnusedParameters`, and `noImplicitAny` on, enforced by `tsc -b` in CI. ESLint still disables `@typescript-eslint/no-explicit-any` / `no-unused-vars`; tightening those is tracked as separate scoped work — don't flip them casually in unrelated PRs
 - **Tailwind CSS** — use utility classes, follow existing patterns
 - **Components** — functional components with hooks
 - **Naming** — PascalCase for components, camelCase for functions/variables

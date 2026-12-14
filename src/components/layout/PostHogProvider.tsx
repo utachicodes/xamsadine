@@ -5,7 +5,7 @@ import { initPostHog, capturePageView, identifyUser, resetUser, captureError } f
 
 declare global {
   interface Window {
-    capturePostHogError: (error: Error) => void;
+    capturePostHogError?: (error: Error) => void;
   }
 }
 
