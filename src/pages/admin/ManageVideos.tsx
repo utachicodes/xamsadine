@@ -21,7 +21,7 @@ const EMPTY = {
 
 export default function ManageVideos() {
   const tr = useTr();
-  const videos = useQuery(api.videos.list) ?? [];
+  const videos = useQuery(api.videos.list, {}) ?? [];
   const createVideo = useMutation(api.videos.create);
   const updateVideo = useMutation(api.videos.update);
   const removeVideo = useMutation(api.videos.remove);

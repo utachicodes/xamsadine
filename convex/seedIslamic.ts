@@ -1,4 +1,4 @@
-import { action } from "./_generated/server";
+import { action, internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { requireAdmin } from "./authz";
@@ -1561,7 +1561,7 @@ export const seed = action({
   },
 });
 
-export const upsertDoc = action({
+export const upsertDoc = internalAction({
   args: {
     title: v.string(),
     content: v.string(),

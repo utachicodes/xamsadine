@@ -364,7 +364,7 @@ export const generate = action({
     // answer is streamed into a placeholder message in this conversation.
     streamConversationId: v.optional(v.id("conversations")),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<string> => {
     // ── Auth check ────────────────────────────────────────────────────────────
     const identity = await ctx.auth.getUserIdentity();
     const guestEnabled = process.env.GUEST_CHAT_ENABLED !== "false";

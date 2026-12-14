@@ -21,6 +21,7 @@ export const currentUser = query({
       gender: user.gender,
       onboardingCompleted: user.onboardingCompleted,
       subscriptionTier: user.subscriptionTier,
+      abuseWarnings: user.abuseWarnings,
     };
   },
 });

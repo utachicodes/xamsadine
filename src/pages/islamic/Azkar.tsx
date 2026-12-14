@@ -43,10 +43,13 @@ export default function Azkar() {
   const [tappedId, setTappedId] = useState<string | null>(null);
 
   const categories: Doc<"azkarCategories">[] | undefined = useQuery(api.azkar.listAzkarCategories);
-  const azkarList: (Doc<"azkar"> & { currentCount: number })[] | undefined = useQuery(
+  // The backend returns progress-joined rows when a category is selected
+  // and raw progress rows otherwise; this view only renders the joined
+  // shape, so narrow at the boundary.
+  const azkarList = useQuery(
     api.azkar.getTodayAzkarProgress,
     selectedCat ? { categoryId: selectedCat } : undefined,
-  );
+  ) as unknown as ((Doc<"azkar"> & { currentCount: number })[] | undefined);
   const stats = useQuery(api.azkar.getAzkarStats);
   const logProgress = useMutation(api.azkar.logAzkarProgress);
   const resetProgress = useMutation(api.azkar.resetAzkarProgress);

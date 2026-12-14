@@ -15,7 +15,7 @@ const EMPTY_FACT = { content: "", source: "", translation: "" };
 
 export default function ManageDaily() {
   const tr = useTr();
-  const items = useQuery(api.daily.list) ?? [];
+  const items = useQuery(api.daily.list, {}) ?? [];
   const createItem = useMutation(api.daily.create);
   const updateItem = useMutation(api.daily.update);
   const removeItem = useMutation(api.daily.remove);

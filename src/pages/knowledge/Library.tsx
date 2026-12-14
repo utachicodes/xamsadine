@@ -34,7 +34,7 @@ export default function Library() {
   const { t } = useLanguage();
   const tr = useTr();
   const navigate = useNavigate();
-  const rawBooks = useQuery(api.library.list);
+  const rawBooks = useQuery(api.library.list, {});
   const books = useMemo(() => rawBooks ?? [], [rawBooks]);
   const updateBook = useMutation(api.library.update);
 

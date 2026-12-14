@@ -26,7 +26,7 @@ const CATEGORIES = [
 
 export default function ManageRag() {
   const tr = useTr();
-  const documents = useQuery(api.rag.listDocuments) ?? [];
+  const documents = useQuery(api.rag.listDocuments, {}) ?? [];
   const deleteDoc = useMutation(api.rag.deleteDocument);
   const upsertDoc = useAction(api.rag.upsertDocument);
 

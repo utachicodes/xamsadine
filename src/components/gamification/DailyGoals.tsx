@@ -37,7 +37,7 @@ export const DailyGoals: React.FC<DailyGoalsProps> = () => {
       icon: Moon,
       label: { en: 'Log a prayer', fr: "Enregistrer une prière" },
       xp: 10,
-      completed: (todayPrayers?.length ?? 0) > 0,
+      completed: (todayPrayers?.logged?.length ?? 0) > 0,
     },
     {
       id: 'journal',
