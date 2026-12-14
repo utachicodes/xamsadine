@@ -1,9 +1,10 @@
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Event } from '@/types/ecosystem';
+import type { Doc } from "../../convex/_generated/dataModel";
 
 export function useEvents(): Event[] {
-  const events = useQuery(api.events.list) ?? [];
+  const events: Doc<"events">[] = useQuery(api.events.list) ?? [];
   return events.map((e) => ({
     id: e._id,
     title: e.title,
@@ -20,8 +21,8 @@ export function useEvents(): Event[] {
 
 export function useEventRegistrations() {
   const registerMut = useMutation(api.events.register);
-  const myRegs = useQuery(api.events.myRegistrations) ?? [];
-  const registeredIds = new Set<string>(myRegs.map((id) => id as string));
+  const myRegs: string[] = useQuery(api.events.myRegistrations) ?? [];
+  const registeredIds = new Set<string>(myRegs);
   const register = (eventId: string) => {
     registerMut({ eventId: eventId as any });
   };

@@ -1,9 +1,10 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { MediaContent } from '@/types/ecosystem';
+import type { Doc } from "../../convex/_generated/dataModel";
 
 export function useVideos(audience?: string): MediaContent[] {
-  const videos = useQuery(api.videos.list) ?? [];
+  const videos: Doc<"videos">[] = useQuery(api.videos.list) ?? [];
   return videos
     .filter((v) => !audience || audience === 'all' || v.category === audience)
     .map((v) => ({
