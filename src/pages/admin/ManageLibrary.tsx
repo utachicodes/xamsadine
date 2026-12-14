@@ -33,7 +33,7 @@ const EMPTY = {
 
 export default function ManageLibrary() {
   const tr = useTr();
-  const books = useQuery(api.library.list) ?? [];
+  const books = useQuery(api.library.list, {}) ?? [];
   const createBook = useMutation(api.library.create);
   const updateBook = useMutation(api.library.update);
   const removeBook = useMutation(api.library.remove);
