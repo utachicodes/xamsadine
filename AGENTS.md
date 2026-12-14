@@ -6,7 +6,9 @@ Web app + **Convex backend source of truth** for xamsadine-mobile
 with `convex/prompts.ts` (`buildCouncilSystemPrompt`) on any prompt change.
 
 ## Verify
-- `npx tsc --noEmit && npm run lint && npm test -- --run && npm run build`
+- `npx tsc -b && npm run lint && npm test -- --run && npm run build`
+  (`tsc -b`, not `tsc --noEmit`: the root tsconfig is a solution file
+  with `files: []`, so plain `--noEmit` checks nothing)
 - Node 26.x per `package.json` engines + CI (ignore older "Node 20+" docs).
 
 ## Rules
