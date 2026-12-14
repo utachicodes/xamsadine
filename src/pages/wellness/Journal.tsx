@@ -113,7 +113,9 @@ export default function Journal() {
   const calMon = calendarMonth.getMonth();
   const firstDay = new Date(calYear, calMon, 1).getDay();
   const daysInMonth = new Date(calYear, calMon + 1, 0).getDate();
-  const entryDateMap = new Map((entryDates ?? []).map((e) => [e.date, e.mood]));
+  const entryDateMap = new Map<number, string | undefined>(
+    (entryDates ?? []).map((e): [number, string | undefined] => [e.date, e.mood]),
+  );
 
   return (
     <div className="flex-1">

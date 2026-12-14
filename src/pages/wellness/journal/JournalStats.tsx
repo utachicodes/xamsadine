@@ -63,12 +63,12 @@ export function JournalStats({ stats, tr }: JournalStatsProps) {
           </h2>
           <div className="flex flex-wrap gap-2">
             {Object.entries(stats?.tagCounts ?? {})
-              .sort(([, a], [, b]) => b - a)
+              .sort(([, a], [, b]) => Number(b) - Number(a))
               .slice(0, 20)
               .map(([tag, count]) => (
                 <span key={tag} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-accent/50 text-primary text-sm font-medium">
                   #{tag}
-                  <span className="text-xs text-primary/70 ml-1">{count}</span>
+                  <span className="text-xs text-primary/70 ml-1">{String(count)}</span>
                 </span>
               ))}
           </div>

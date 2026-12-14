@@ -40,12 +40,10 @@ export const insertChunkBatch = internalMutation({
 export const listChunks = internalQuery({
   args: { category: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    let q = ctx.db.query("ragChunks");
-    if (args.category) {
-      q = q.withIndex("category", (idx: any) =>
-        idx.eq("category", args.category!)
-      );
-    }
+    const category = args.category;
+    const q = category
+      ? ctx.db.query("ragChunks").withIndex("category", (idx) => idx.eq("category", category))
+      : ctx.db.query("ragChunks");
     return q.collect();
   },
 });
