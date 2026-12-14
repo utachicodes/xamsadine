@@ -11,7 +11,7 @@ import { useQuery, useMutation } from "convex/react";
 
 const EMPTY_AYAH = { content: "", source: "", translation: "" };
 const EMPTY_DUA = { content: "", source: "", translation: "" };
-const EMPTY_FACT = { content: "", source: "" };
+const EMPTY_FACT = { content: "", source: "", translation: "" };
 
 export default function ManageDaily() {
   const tr = useTr();
