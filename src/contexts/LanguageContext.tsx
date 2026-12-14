@@ -5,7 +5,7 @@ import fr from '@/i18n/translations/fr';
 import ar from '@/i18n/translations/ar';
 import wo from '@/i18n/translations/wo';
 
-type Language = 'en' | 'fr' | 'ar' | 'wo';
+export type Language = 'en' | 'fr' | 'ar' | 'wo';
 
 interface LanguageContextType {
   language: Language;

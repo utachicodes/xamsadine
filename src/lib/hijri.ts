@@ -1,3 +1,4 @@
+import type { Language } from '@/contexts/LanguageContext';
 import type { Loc } from '@/lib/i18n';
 
 /** A Hijri date as plain numeric parts. month is 1–12. */
@@ -37,11 +38,14 @@ export const HIJRI_MONTHS: Record<number, { en: string; ar: string; fr: string }
   12: { en: 'Dhul Hijjah', ar: 'ذو الحجة', fr: 'Dhou al-Hijja' },
 };
 
-/** Localized Hijri month name for the active language. */
-export function hijriMonthName(month: number, language: 'en' | 'fr' | 'ar'): string {
+/**
+ * Localized Hijri month name for the active language. Languages without
+ * a translated month table (Wolof) fall back to English.
+ */
+export function hijriMonthName(month: number, language: Language): string {
   const m = HIJRI_MONTHS[month];
   if (!m) return '';
-  return m[language] ?? m.en;
+  return language === 'fr' || language === 'ar' ? m[language] : m.en;
 }
 
 /** Arabic Hijri month name. */
