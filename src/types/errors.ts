@@ -44,7 +44,7 @@ export function isApiError(error: unknown): error is ApiError {
  */
 export function getErrorMessage(error: unknown, fallback = 'An unexpected error occurred'): string {
   if (error instanceof ConvexError) {
-    const data = (error as ConvexError<unknown>).data;
+    const data = (error as { data?: unknown }).data;
     if (typeof data === 'string' && data.trim()) return data;
     if (data && typeof data === 'object' && typeof (data as { message?: unknown }).message === 'string') {
       return (data as { message: string }).message;

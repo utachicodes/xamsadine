@@ -1,12 +1,15 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
-import type { ConsistencyDay } from './profile';
+import type { Rank } from "../types/gamification";
 
-export type { ConsistencyDay };
+export interface ConsistencyDay {
+  date: Date;
+  level: number;
+}
 
 export interface UserStats {
   joinDate: string;
-  rank: string;
+  rank: Rank;
   streak: number;
   totalXp: number;
   quizzesTaken: number;
@@ -19,7 +22,7 @@ export function useProfileStats(): UserStats {
   const stats = useQuery(api.gamification.myStats);
   return {
     joinDate: 'N/A',
-    rank: stats?.rank ?? 'Talib',
+    rank: (stats?.rank as Rank | undefined) ?? 'Talib',
     streak: stats?.streak ?? 0,
     totalXp: stats?.xp ?? 0,
     quizzesTaken: stats?.quizzesTaken ?? 0,
