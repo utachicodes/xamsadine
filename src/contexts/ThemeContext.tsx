@@ -8,6 +8,7 @@ const LEGACY_STORAGE_KEY = 'gestus-theme';
 
 const DEFAULT_THEME: CustomTheme = {
   name: 'Default Light',
+  mode: 'light',
   colors: { ...DEFAULT_LIGHT },
   font: 'sans',
   density: 'comfortable',
@@ -31,6 +32,7 @@ function loadSaved(): CustomTheme {
       const primary = oc.primary || '#064E3B';
       return {
         name: 'My Theme',
+        mode: 'light',
         colors: { background: DEFAULT_LIGHT.background, text: DEFAULT_LIGHT.text, panel: DEFAULT_LIGHT.panel, sidebar: DEFAULT_LIGHT.sidebar, border: DEFAULT_LIGHT.border, accent: primary },
         font: 'sans',
         density: 'comfortable',
