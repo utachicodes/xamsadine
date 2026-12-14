@@ -1,12 +1,12 @@
 import { SURAHS } from "@/data/surahs";
 
-const SURAH_LOOKUP = new Map<string, { number: number; verses: number }>();
+const SURAH_LOOKUP = new Map<string, { number: number; verses: number; name: string }>();
 
 for (const s of SURAHS) {
   const normalized = s.name.toLowerCase().replace(/['\u2019]/g, "").replace(/[- ]/g, "");
   const alt = s.englishName.toLowerCase().replace(/['\u2019]/g, "").replace(/[- ]/g, "");
-  SURAH_LOOKUP.set(normalized, { number: s.number, verses: s.verses });
-  SURAH_LOOKUP.set(alt, { number: s.number, verses: s.verses });
+  SURAH_LOOKUP.set(normalized, { number: s.number, verses: s.verses, name: s.name });
+  SURAH_LOOKUP.set(alt, { number: s.number, verses: s.verses, name: s.name });
 }
 
 const SURAH_NAMES_PATTERN = SURAHS.map(s =>
