@@ -79,7 +79,7 @@ export function PeriodAnalytics({ tr, analytics }: PeriodAnalyticsProps) {
                         <div className="flex-1 h-2.5 rounded-full bg-muted/40 overflow-hidden">
                           <div className="h-full rounded-full bg-primary/70 transition-all" style={{ width: `${pct}%` }} />
                         </div>
-                        <span className="text-xs font-medium text-muted-foreground w-5 text-right">{count}</span>
+                        <span className="text-xs font-medium text-muted-foreground w-5 text-right">{String(count)}</span>
                       </div>
                     );
                   })}
