@@ -1,8 +1,6 @@
-import React from 'react';
 import { X, Tag } from 'lucide-react';
 import { MOODS, TEMPLATES } from './journalConstants';
 import type { MoodDef } from './journalConstants';
-import { toast } from 'sonner';
 import type { Id } from '../../../../convex/_generated/dataModel';
 
 interface JournalEditorProps {

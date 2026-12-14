@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Heart, ChevronLeft, ChevronRight, Check, Sparkles, Zap, Activity, Moon, Wind, Frown, ArrowDown, Thermometer, Cookie, Smile, Droplets } from 'lucide-react';
+import { useState } from 'react';
+import { Heart, ChevronLeft, Check, Sparkles, Zap, Activity, Moon, Wind, Frown, ArrowDown, Thermometer, Cookie, Smile, Droplets } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const PERIOD_ONBOARDING_KEY = 'period_onboarding_v1';
@@ -21,15 +21,6 @@ const PERIOD_LENGTH_OPTIONS = [
   { label: { en: "I'm not sure", fr: 'Je ne sais pas', ar: 'لست متأكدة' }, value: 5 },
 ];
 
-const CONTRACEPTION_OPTIONS = [
-  { key: 'none',     label: { en: 'None', fr: 'Aucune', ar: 'لا شيء' }, icon: 'none' as const },
-  { key: 'pill',     label: { en: 'Birth control pill', fr: 'Pilule contraceptive', ar: 'حبوب منع الحمل' }, icon: 'pill' as const },
-  { key: 'iud',      label: { en: 'IUD', fr: 'Stérilet (DIU)', ar: 'اللولب الرحمي' }, icon: 'iud' as const },
-  { key: 'implant',  label: { en: 'Implant', fr: 'Implant', ar: 'الغرسة' }, icon: 'implant' as const },
-  { key: 'condom',   label: { en: 'Condom', fr: 'Préservatif', ar: 'واقٍ ذكري' }, icon: 'condom' as const },
-  { key: 'other',    label: { en: 'Other / prefer not to say', fr: 'Autre / ne pas dire', ar: 'أخرى / أفضل عدم القول' }, icon: 'other' as const },
-];
-
 export interface OnboardingProps {
   onComplete: (data: { cycleLength: number; periodLength: number; lastPeriodDaysAgo: number | null; symptoms: string[] }) => void;
   onSkip: () => void;
@@ -44,7 +35,6 @@ export function PeriodOnboarding({ onComplete, onSkip, language }: OnboardingPro
   const [cycleLength, setCycleLength] = useState<number | null>(null);
   const [periodLength, setPeriodLength] = useState<number | null>(null);
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
-  const [contraception, setContraception] = useState<string | null>(null);
 
   const TOTAL_STEPS = 6;
 

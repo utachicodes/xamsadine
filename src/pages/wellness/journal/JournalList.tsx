@@ -1,4 +1,3 @@
-import React from 'react';
 import { BookOpen, Edit3, Trash2, Search } from 'lucide-react';
 import { format, isToday } from 'date-fns';
 import type { MoodDef } from './journalConstants';
