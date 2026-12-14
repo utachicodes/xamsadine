@@ -126,7 +126,7 @@ const PrayerTracker: React.FC<{ embedded?: boolean }> = ({ embedded = false }) =
           {tr({ en: 'Last 7 days', fr: '7 derniers jours' })}
         </h2>
         <div className="flex items-end justify-between gap-2">
-          {(stats?.history ?? []).map((day) => {
+          {(stats?.history ?? []).map((day: { date: number; count: number }) => {
             const pct = Math.round((day.count / 5) * 100);
             const perfect = day.count >= 5;
             return (

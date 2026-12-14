@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
+import type { Doc } from '../../../convex/_generated/dataModel';
 import { startOfDayUTC } from '@/lib/utils';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -48,7 +49,7 @@ export default function PeriodTracker() {
 
   const calYear = calendarMonth.getFullYear();
   const calMon = calendarMonth.getMonth();
-  const logsInRange = useQuery(api.periodTracker.getLogsInRange, {
+  const logsInRange: Doc<"periodLogs">[] | undefined = useQuery(api.periodTracker.getLogsInRange, {
     fromDate: startOfDayUTC(new Date(calYear, calMon, 1)),
     toDate: startOfDayUTC(new Date(calYear, calMon + 1, 0)),
   });

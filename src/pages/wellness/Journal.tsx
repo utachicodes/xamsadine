@@ -4,7 +4,7 @@ import { api } from '../../../convex/_generated/api';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useTr } from '@/lib/i18n';
-import type { Id } from '../../../convex/_generated/dataModel';
+import type { Doc, Id } from '../../../convex/_generated/dataModel';
 import { startOfDayUTC } from "@/lib/utils";
 import { TABS, MOODS } from './journal/journalConstants';
 import type { Tab } from './journal/journalConstants';
@@ -34,9 +34,9 @@ export default function Journal() {
 
   // Queries
   const todayEntries = useQuery(api.journal.getTodayEntries);
-  const allEntries = useQuery(api.journal.getEntries, { limit: 100 });
+  const allEntries: Doc<"journalEntries">[] | undefined = useQuery(api.journal.getEntries, { limit: 100 });
   const stats = useQuery(api.journal.getStats);
-  const entryDates = useQuery(api.journal.getEntryDates, {
+  const entryDates: { date: number; mood?: string }[] | undefined = useQuery(api.journal.getEntryDates, {
     fromDate: startOfDayUTC(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1)),
     toDate: startOfDayUTC(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0)),
   });

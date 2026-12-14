@@ -10,6 +10,7 @@ import {
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from '@/components/ui/command';
 import { api } from '../../../convex/_generated/api';
+import type { Doc } from '../../../convex/_generated/dataModel';
 import { SURAHS } from '@/data/surahs';
 import { useTr, type Loc } from '@/lib/i18n';
 
@@ -36,8 +37,8 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const tr = useTr();
 
-  const duas = useQuery(api.duas.listDuas, open ? {} : 'skip');
-  const conversations = useQuery(api.conversations.listByUser, open ? {} : 'skip');
+  const duas: Doc<"duas">[] | undefined = useQuery(api.duas.listDuas, open ? {} : 'skip');
+  const conversations: Doc<"conversations">[] | undefined = useQuery(api.conversations.listByUser, open ? {} : 'skip');
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
