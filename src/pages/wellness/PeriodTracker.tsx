@@ -192,7 +192,9 @@ export default function PeriodTracker() {
   // Calendar grid
   const firstDay = new Date(calYear, calMon, 1).getDay();
   const daysInMonth = new Date(calYear, calMon + 1, 0).getDate();
-  const logMap = new Map((logsInRange ?? []).map((l) => [l.date, l]));
+  const logMap = new Map<number, NonNullable<typeof logsInRange>[number]>(
+    (logsInRange ?? []).map((l): [number, NonNullable<typeof logsInRange>[number]] => [l.date, l]),
+  );
 
   // Show onboarding on first launch (settings is null = never saved, not still loading)
   if (!onboardingDismissed && settings === null) {
