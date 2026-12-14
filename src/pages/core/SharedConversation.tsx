@@ -4,7 +4,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { MessageSquare } from 'lucide-react';
 import { api } from '../../../convex/_generated/api';
-import type { Doc } from '../../../convex/_generated/dataModel';
 import { useTr } from '@/lib/i18n';
 
 // Public read-only shared conversation (#83), reached via /s/<token>.
@@ -56,7 +55,7 @@ const SharedConversation = () => {
       </p>
 
       <div className="mt-8 space-y-6">
-        {data.messages.map((m: Doc<"messages">, i: number) => (
+        {data.messages.map((m, i) => (
           <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
               className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${

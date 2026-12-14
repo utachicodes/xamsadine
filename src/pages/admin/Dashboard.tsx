@@ -7,7 +7,6 @@ import { useNavigate } from "react-router-dom";
 import { useTr } from "@/lib/i18n";
 import { api } from "../../../convex/_generated/api";
 import { useQuery, useAction } from "convex/react";
-import type { Doc } from "../../../convex/_generated/dataModel";
 
 interface PostHogStats {
   activeUsers7d: number;
@@ -249,7 +248,7 @@ export const AdminDashboard = () => {
               <div className="text-sm text-islamic-dark/60">{tr({ en: "No recent activity", fr: "Aucune activité récente" })}</div>
             ) : (
               <div className="space-y-4">
-                {stats.recentActivity.map((activity: Doc<"userActivity">) => (
+                {stats.recentActivity.map((activity) => (
                   <div key={activity._id} className="flex items-center justify-between py-2 border-b border-islamic-gold/20 last:border-0">
                     <div>
                       <p className="text-sm font-medium text-islamic-dark">{activity.activityType}</p>

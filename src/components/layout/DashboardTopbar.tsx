@@ -68,7 +68,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
 };
 
 // Routes offered in quick-search (only the user-reachable, titled ones).
-const SEARCHABLE = Object.entries(ROUTE_META).filter(([p]) => !p.startsWith('/admin/') && p !== '/language');
+const SEARCHABLE: [string, RouteMeta][] = Object.entries(ROUTE_META).filter(([p]) => !p.startsWith('/admin/') && p !== '/language');
 
 interface DashboardTopbarProps {
   onOpenMobileSidebar: () => void;
@@ -79,7 +79,7 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
   const navigate = useNavigate();
   const { user, profile, signOut } = useAuth();
   const { language, setLanguage } = useLanguage();
-  const tr = (l: Label) => (language === 'fr' || language === 'ar' ? l[language] : l.en);
+  const tr = (l: Label) => (language === 'fr' || language === 'ar' ? l[language] : l.en) ?? l.en;
 
   const [query, setQuery] = React.useState('');
   const [open, setOpen] = React.useState(false);
