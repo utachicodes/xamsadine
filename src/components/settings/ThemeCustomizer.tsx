@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { toast } from 'sonner';
-import { Palette, RotateCcw } from 'lucide-react';
+import { Lightbulb, Palette, RotateCcw, Sparkles } from 'lucide-react';
+import { useAuth } from '@/auth/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import type { ThemeColors } from '@/types/theme';
 import { DEFAULT_LIGHT } from '@/types/theme';
@@ -27,6 +28,8 @@ const COLOR_ORDER: ColorKey[] = ['background', 'text', 'panel', 'sidebar', 'bord
 
 export function ThemeCustomizer({ onThemeChange }: ThemeCustomizerProps) {
     const tr = useTr();
+    const { profile } = useAuth();
+    const hasAccess = profile?.subscriptionTier === 'student' || profile?.subscriptionTier === 'pro';
     const { theme, updateColors, reset } = useTheme();
     const [draft, setDraft] = useState<ThemeColors>(theme.colors);
 

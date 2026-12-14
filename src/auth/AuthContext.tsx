@@ -39,6 +39,7 @@ type AuthState = {
   user: User | null;
   profile: UserProfile | null;
   isAdmin: boolean;
+  isAuthenticated: boolean;
   loading: boolean;
   signIn: (email: string, password: string, name?: string, gender?: Gender) => Promise<void>;
   signOut: () => Promise<void>;
@@ -119,12 +120,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       profile,
       isAdmin,
+      isAuthenticated,
       loading,
       signIn: signInFn,
       signOut: signOutFn,
       refreshProfile,
     }),
-    [user, profile, isAdmin, loading, signInFn, signOutFn, refreshProfile]
+    [user, profile, isAdmin, isAuthenticated, loading, signInFn, signOutFn, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
