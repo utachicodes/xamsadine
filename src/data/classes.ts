@@ -1,9 +1,10 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { ClassModule } from '@/types/ecosystem';
+import type { Doc } from "../../convex/_generated/dataModel";
 
 export function useClasses(category: 'All' | 'Fiqh' | 'Hadith' | 'Tawhid' = 'All'): ClassModule[] {
-  const classes = useQuery(api.classes.list, { category: category !== 'All' ? category : undefined }) ?? [];
+  const classes: Doc<"classes">[] = useQuery(api.classes.list, { category: category !== 'All' ? category : undefined }) ?? [];
   return classes.map((c) => ({
     id: c._id,
     title: c.title,

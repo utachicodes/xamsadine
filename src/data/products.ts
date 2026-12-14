@@ -1,9 +1,10 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Product } from '@/types/ecosystem';
+import type { Doc } from "../../convex/_generated/dataModel";
 
 export function useProducts(category?: string): Product[] {
-  const products = useQuery(api.products.list, { category }) ?? [];
+  const products: Doc<"products">[] = useQuery(api.products.list, { category }) ?? [];
   return products.map((p) => ({
     id: p._id,
     name: p.name,

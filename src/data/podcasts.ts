@@ -1,9 +1,10 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { PodcastEpisode } from '@/types/ecosystem';
+import type { Doc } from "../../convex/_generated/dataModel";
 
 export function useEpisodes(category = 'All'): PodcastEpisode[] {
-  const episodes = useQuery(api.podcasts.list, { category: category !== 'All' ? category : undefined }) ?? [];
+  const episodes: Doc<"podcasts">[] = useQuery(api.podcasts.list, { category: category !== 'All' ? category : undefined }) ?? [];
   return episodes.map((e) => ({
     id: e._id,
     title: e.title,
