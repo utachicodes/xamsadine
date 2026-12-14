@@ -2,6 +2,7 @@ import { action, internalAction, internalQuery, mutation, query } from "./_gener
 import { v, ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import { getCurrentUserOrThrow, requireStaff } from "./authz";
+import type { Doc, Id } from "./_generated/dataModel";
 
 const MAX_TITLE_LEN = 500;
 const MAX_CONTENT_LEN = 500_000; // 500 KB of plain text
@@ -15,7 +16,7 @@ export const upsertDocument = action({
     category: v.string(),
     storageId: v.optional(v.id("_storage")),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<{ docId: Id<"ragDocuments">; chunkCount: number }> => {
     const user = await requireStaff(ctx as any);
 
     if (args.title.length > MAX_TITLE_LEN)
@@ -25,7 +26,7 @@ export const upsertDocument = action({
     if (args.source.length > MAX_SOURCE_LEN)
       throw new ConvexError(`Source must be ${MAX_SOURCE_LEN} characters or fewer.`);
 
-    const docId = await ctx.runMutation(internal.ragInternal.insertDocument, {
+    const docId: Id<"ragDocuments"> = await ctx.runMutation(internal.ragInternal.insertDocument, {
       title: args.title,
       content: args.content,
       source: args.source,
@@ -130,7 +131,7 @@ function countWord(haystack: string, term: string): number {
   return n;
 }
 
-async function doSearch(ctx: any, args: { query: string; category?: string; topK?: number }) {
+async function doSearch(ctx: any, args: { query: string; category?: string; topK?: number }): Promise<Array<Doc<"ragChunks"> & { score: number }>> {
     const topK = args.topK ?? 5;
     const qNorm = normalize(args.query);
     const qWords = qNorm
@@ -149,7 +150,7 @@ async function doSearch(ctx: any, args: { query: string; category?: string; topK
     // applies its Silence Rule consistently rather than improvising).
     if (conceptTerms.size === 0) return [];
 
-    const chunks = await ctx.runQuery(internal.ragInternal.listChunks, {
+    const chunks: Doc<"ragChunks">[] = await ctx.runQuery(internal.ragInternal.listChunks, {
       category: args.category,
     });
 
