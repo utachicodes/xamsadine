@@ -76,8 +76,10 @@ const QiblaFinder: React.FC = () => {
 
     const handler = (e: DeviceOrientationEvent) => {
       let h: number | null = null;
-      if (e.webkitCompassHeading !== undefined) {
-        h = e.webkitCompassHeading;
+      // Safari-only vendor property, absent from the standard lib types.
+      const webkitHeading = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
+      if (webkitHeading !== undefined) {
+        h = webkitHeading;
       } else if (e.alpha !== null) {
         h = (360 - e.alpha) % 360;
       }
