@@ -29,7 +29,7 @@ Thank you for your interest in contributing! This guide will help you get starte
    ```
 3. **Install** dependencies:
    ```bash
-   npm install
+   bun install
    ```
 4. **Set up** environment variables (see [Development Setup](#development-setup))
 5. **Create a branch** for your changes:
@@ -50,21 +50,21 @@ Thank you for your interest in contributing! This guide will help you get starte
    ```bash
    cp .env.example .env.local
    ```
-2. Fill in `VITE_CONVEX_URL` — run `npx convex dev` to create/connect a deployment
+2. Fill in `VITE_CONVEX_URL` — run `bunx convex dev` to create/connect a deployment
 3. Server-side secrets (API keys) are set via:
    ```bash
-   npx convex env set FANAR_API_KEY your-key-here
-   npx convex env set AUTH_SECRET $(openssl rand -hex 32)
+   bunx convex env set FANAR_API_KEY your-key-here
+   bunx convex env set AUTH_SECRET $(openssl rand -hex 32)
    ```
 
-> **Note:** You don't need to deploy to production. Just run `npm run dev:full` locally.
+> **Note:** You don't need to deploy to production. Just run `bun run dev:full` locally.
 > Production deployment is handled by maintainers only.
 
 ### Running Locally
 
 ```bash
 # Run frontend + Convex backend together
-npm run dev:full
+bun run dev:full
 
 # Or separately:
 npm run dev:frontend   # Vite dev server (port 5173)
@@ -74,9 +74,9 @@ npm run dev:convex     # Convex function watcher
 ### Other Commands
 
 ```bash
-npm run build          # Production build
-npm run lint           # ESLint check
-npm test               # Run tests with Vitest
+bun run build          # Production build
+bun run lint           # ESLint check
+bun run test               # Run tests with Vitest
 ```
 
 ## Project Structure
@@ -137,16 +137,16 @@ Write clear, concise commit messages:
 ## Pull Request Process
 
 1. **Update documentation** if your change affects user-facing behavior
-2. **Ensure the build passes**: `npm run build`
-3. **Ensure lint passes**: `npm run lint`
+2. **Ensure the build passes**: `bun run build`
+3. **Ensure lint passes**: `bun run lint`
 4. **Write a clear PR description** explaining what changed and why
 5. **Reference any related issues** (e.g., "Closes #42")
 6. **Request a review** from a maintainer
 
 ### PR Checklist
 
-- [ ] Build passes (`npm run build`)
-- [ ] Lint passes (`npm run lint`)
+- [ ] Build passes (`bun run build`)
+- [ ] Lint passes (`bun run lint`)
 - [ ] No sensitive data (API keys, secrets) in code
 - [ ] i18n updated if adding user-facing strings
 - [ ] Schema changes are backward-compatible
