@@ -1,4 +1,5 @@
-import { query, internalMutation, internalQuery } from "./_generated/server";
+import { query, internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import { ConvexError } from "convex/values";
 import { getCurrentUser, getCurrentUserOrThrow } from "./authz";
 import { limitsForTier, currentMonth } from "./subscriptionLimits";
@@ -13,18 +14,20 @@ function currentDay(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-async function usageForPeriod(ctx: any, userId: any, period: string): Promise<number> {
+type SubscriptionCtx = QueryCtx | MutationCtx;
+
+async function usageForPeriod(ctx: SubscriptionCtx, userId: Id<"users">, period: string): Promise<number> {
   const rec = await ctx.db
     .query("subscriptionUsage")
-    .withIndex("userId", (q: any) => q.eq("userId", userId))
-    .filter((q: any) => q.eq(q.field("period"), period))
+    .withIndex("userId", (q) => q.eq("userId", userId))
+    .filter((q) => q.eq(q.field("period"), period))
     .unique();
   return rec?.queriesUsed ?? 0;
 }
 
 // checkCouncilQuota / getMySubscription share this so the enforced limit and
 // the limit shown in the UI can never drift apart (#75).
-async function quotaSnapshot(ctx: any, user: any) {
+async function quotaSnapshot(ctx: SubscriptionCtx, user: Doc<"users">) {
   const limits = limitsForTier(user.subscriptionTier);
   const hourlyUsed = await usageForPeriod(ctx, user._id, `hour:${currentHour()}`);
   const dailyUsed = await usageForPeriod(ctx, user._id, `day:${currentDay()}`);
@@ -76,11 +79,11 @@ export const checkCouncilQuota = internalQuery({
   },
 });
 
-async function incrementPeriod(ctx: any, userId: any, period: string) {
+async function incrementPeriod(ctx: MutationCtx, userId: Id<"users">, period: string) {
   const rec = await ctx.db
     .query("subscriptionUsage")
-    .withIndex("userId", (q: any) => q.eq("userId", userId))
-    .filter((q: any) => q.eq(q.field("period"), period))
+    .withIndex("userId", (q) => q.eq("userId", userId))
+    .filter((q) => q.eq(q.field("period"), period))
     .unique();
 
   if (rec) {

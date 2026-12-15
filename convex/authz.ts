@@ -1,28 +1,33 @@
+import type { Auth } from "convex/server";
 import { ConvexError } from "convex/values";
-import { Doc } from "./_generated/dataModel";
+import type { Doc } from "./_generated/dataModel";
+import type { DatabaseReader } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
 export type Role = "user" | "moderator" | "admin" | "system";
 
-export async function getCurrentUserOrThrow(ctx: {
-  auth: { getUserIdentity: () => Promise<any> };
-  db: { query: any; get: any };
-}): Promise<Doc<"users">> {
+/**
+ * The slice of a query/mutation context these helpers need: auth to
+ * resolve the signed-in user, and a reader to load their record.
+ * Query and mutation contexts both satisfy it.
+ */
+export interface AuthzCtx {
+  auth: Auth;
+  db: DatabaseReader;
+}
+
+export async function getCurrentUserOrThrow(ctx: AuthzCtx): Promise<Doc<"users">> {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new ConvexError("Please sign in to continue.");
   const user = await ctx.db.get(userId);
   if (!user) throw new ConvexError("Please sign in to continue.");
-  return user as Doc<"users">;
+  return user;
 }
 
-export async function getCurrentUser(ctx: {
-  auth: { getUserIdentity: () => Promise<any> };
-  db: { query: any; get: any };
-}): Promise<Doc<"users"> | null> {
+export async function getCurrentUser(ctx: AuthzCtx): Promise<Doc<"users"> | null> {
   const userId = await getAuthUserId(ctx);
   if (!userId) return null;
-  const user = await ctx.db.get(userId);
-  return user as Doc<"users"> | null;
+  return ctx.db.get(userId);
 }
 
 export function hasRole(user: Doc<"users">, roles: Role[]): boolean {
@@ -30,10 +35,7 @@ export function hasRole(user: Doc<"users">, roles: Role[]): boolean {
 }
 
 export async function requireRole(
-  ctx: {
-    auth: { getUserIdentity: () => Promise<any> };
-    db: { query: any; get: any };
-  },
+  ctx: AuthzCtx,
   roles: Role[]
 ): Promise<Doc<"users">> {
   const user = await getCurrentUserOrThrow(ctx);
@@ -43,16 +45,10 @@ export async function requireRole(
   return user;
 }
 
-export async function requireAdmin(ctx: {
-  auth: { getUserIdentity: () => Promise<any> };
-  db: { query: any; get: any };
-}): Promise<Doc<"users">> {
+export async function requireAdmin(ctx: AuthzCtx): Promise<Doc<"users">> {
   return requireRole(ctx, ["admin", "system"]);
 }
 
-export async function requireStaff(ctx: {
-  auth: { getUserIdentity: () => Promise<any> };
-  db: { query: any; get: any };
-}): Promise<Doc<"users">> {
+export async function requireStaff(ctx: AuthzCtx): Promise<Doc<"users">> {
   return requireRole(ctx, ["admin", "system", "moderator"]);
 }
