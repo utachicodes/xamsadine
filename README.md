@@ -139,14 +139,14 @@ git clone https://github.com/utachicodes/xamsadine.git
 cd xamsadine
 
 # Install
-npm install
+bun install
 
 # Environment
 cp .env.example .env.local
 # Edit .env.local with your Convex URL
 
 # Run (frontend + backend)
-npm run dev:full
+bun run dev:full
 ```
 
 ### Environment Variables
@@ -161,10 +161,10 @@ npm run dev:full
 ### Commands
 
 ```bash
-npm run dev:full      # Frontend + Convex together
-npm run build         # Production build
-npm run lint          # ESLint (0 errors, 0 warnings)
-npm test              # Vitest (333 tests)
+bun run dev:full      # Frontend + Convex together
+bun run build         # Production build
+bun run lint          # ESLint (0 errors, 0 warnings)
+bun run test              # Vitest (333 tests)
 ```
 
 ## Rate Limits
