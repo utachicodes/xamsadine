@@ -78,10 +78,12 @@ export const generateDailyQuiz = internalAction({
         return;
       }
 
-      const data = await res.json() as any;
+      const data = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
       raw = data?.choices?.[0]?.message?.content ?? "";
-    } catch (err) {
-      console.error("[quizScheduler] Fetch error:", err);
+    } catch {
+      console.error("[quizScheduler] Fetch error");
       return;
     }
 
@@ -99,7 +101,7 @@ export const generateDailyQuiz = internalAction({
 
     try {
       parsed = JSON.parse(jsonStr);
-    } catch (err) {
+    } catch {
       console.error("[quizScheduler] Failed to parse Fanar response:", jsonStr);
       return;
     }

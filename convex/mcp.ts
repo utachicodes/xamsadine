@@ -1,6 +1,7 @@
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { rateLimiter } from "./rateLimiter";
+import type { Doc, Id } from "./_generated/dataModel";
 
 // Minimal MCP (Model Context Protocol) server over HTTP (#90), mirroring
 // Qaf's three tools: search / fetch / lookup_catalog. JSON-RPC 2.0 subset:
@@ -75,13 +76,20 @@ export const mcpHttpAction = httpAction(async (ctx, req) => {
     return rpcError(null, -32001, "Unauthorized: provide Authorization: Bearer <MCP_API_KEY>.", 401);
   }
 
-  let body: any;
+  let body: unknown;
   try {
     body = await req.json();
   } catch {
     return rpcError(null, -32700, "Parse error: expected JSON-RPC request body.");
   }
-  const { id, method, params } = body ?? {};
+  if (typeof body !== "object" || body === null) {
+    return rpcError(null, -32700, "Parse error: expected JSON-RPC request body.");
+  }
+  const { id, method, params } = body as {
+    id?: unknown;
+    method?: unknown;
+    params?: unknown;
+  };
   if (!method || typeof method !== "string") {
     return rpcError(id, -32600, "Invalid request: missing method.");
   }
@@ -108,34 +116,39 @@ export const mcpHttpAction = httpAction(async (ctx, req) => {
       case "tools/list":
         return ok(id, { tools: TOOLS });
       case "tools/call": {
-        const name = params?.name;
-        const args = params?.arguments ?? {};
+        const p =
+          typeof params === "object" && params !== null ? params : {};
+        const name = typeof p.name === "string" ? p.name : undefined;
+        const a =
+          typeof p.arguments === "object" && p.arguments !== null
+            ? p.arguments
+            : {};
         if (name === "search") {
-          if (typeof args.query !== "string" || args.query.trim() === "") {
+          if (typeof a.query !== "string" || a.query.trim() === "") {
             return rpcError(id, -32602, "search requires a non-empty string 'query'.");
           }
           const results = await ctx.runAction(internal.rag.searchInternal, {
-            query: args.query,
-            category: typeof args.category === "string" ? args.category : undefined,
-            topK: typeof args.topK === "number" ? args.topK : undefined,
+            query: a.query,
+            category: typeof a.category === "string" ? a.category : undefined,
+            topK: typeof a.topK === "number" ? a.topK : undefined,
           });
           return textResult(id, results, { results });
         }
         if (name === "fetch") {
-          if (typeof args.documentId !== "string" || args.documentId === "") {
+          if (typeof a.documentId !== "string" || a.documentId === "") {
             return rpcError(id, -32602, "fetch requires a string 'documentId'.");
           }
           const doc = await ctx.runQuery(internal.rag.getDocumentByIdInternal, {
-            id: args.documentId as any,
+            id: a.documentId as Id<"ragDocuments">,
           });
           if (!doc) return rpcError(id, -32602, "Document not found.");
           return textResult(id, doc, { document: doc });
         }
         if (name === "lookup_catalog") {
           const docs = await ctx.runQuery(internal.rag.listDocumentsInternal, {
-            category: typeof args.category === "string" ? args.category : undefined,
+            category: typeof a.category === "string" ? a.category : undefined,
           });
-          const slim = (docs as any[]).map((d) => ({
+          const slim = docs.map((d: Doc<"ragDocuments">) => ({
             id: d._id,
             title: d.title,
             category: d.category,
