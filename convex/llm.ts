@@ -1,6 +1,6 @@
-import { action, internalMutation } from "./_generated/server";
+import { action, internalMutation, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
-import { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { buildCouncilSystemPrompt, RAG_HEADER, RAG_FOOTER } from "./prompts";
 import { validateCouncilOutput } from "./outputFilter";
@@ -17,8 +17,8 @@ const FANAR_MODEL = "Fanar";
 async function fanarFetch(
   path: string,
   apiKey: string,
-  body: any
-): Promise<any> {
+  body: Record<string, unknown>,
+): Promise<unknown> {
   const res = await fetch(`${FANAR_BASE}${path}`, {
     method: "POST",
     headers: {
@@ -35,10 +35,10 @@ async function fanarFetch(
     }
     throw new ConvexError("The assistant is temporarily unavailable. Please try again later.");
   }
-  return res.json();
+  return await res.json();
 }
 
-async function fanarStreamFetch(apiKey: string, body: any): Promise<Response> {
+async function fanarStreamFetch(apiKey: string, body: Record<string, unknown>): Promise<Response> {
   const res = await fetch(`${FANAR_BASE}/chat/completions`, {
     method: "POST",
     headers: {
@@ -80,12 +80,12 @@ function ungroundedFallback(language?: string): string {
 // the user never retains unfiltered streamed text. Quota is charged only on
 // a successfully completed, grounded answer — mirroring the non-stream path.
 async function streamFanarToMessage(
-  ctx: any,
+  ctx: ActionCtx,
   opts: {
     apiKey: string;
     systemPrompt: string;
     messages: { role: string; content: string }[];
-    conversationId: any;
+    conversationId: Id<"conversations">;
     citationBlock: string;
     grounded: boolean;
     language?: string;
@@ -249,8 +249,8 @@ async function fetchSpotUsd(symbol: "XAU" | "XAG"): Promise<number | null> {
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
-    const j: any = await res.json();
-    return typeof j?.price === "number" ? j.price : null;
+    const j = await res.json() as { price?: number };
+    return typeof j.price === "number" ? j.price : null;
   } catch {
     return null;
   }
@@ -262,8 +262,8 @@ async function fetchUsdXof(): Promise<number | null> {
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
-    const j: any = await res.json();
-    return typeof j?.rates?.XOF === "number" ? j.rates.XOF : null;
+    const j = await res.json() as { rates?: { XOF?: number } };
+    return typeof j.rates?.XOF === "number" ? j.rates.XOF : null;
   } catch {
     return null;
   }
@@ -280,7 +280,7 @@ async function fetchNisab(): Promise<Nisab | null> {
 }
 
 function normalizeCitations(
-  results: any[],
+  results: Doc<"ragChunks">[],
 ): { context: string; citations: string } {
   if (results.length === 0) return { context: "", citations: "" };
 
@@ -308,10 +308,7 @@ function normalizeCitations(
 /**
  * Search the duas database for a matching dua.
  */
-async function searchDua(
-  ctx: any,
-  query: string,
-): Promise<string | null> {
+async function searchDua(ctx: QueryCtx, query: string): Promise<string | null> {
   try {
     const results = await ctx.runQuery(api.duas.searchDuas, { query });
     if (!results || results.length === 0) return null;
@@ -535,7 +532,7 @@ export const generate = action({
         const results = (await ctx.runAction(api.rag.search, {
           query: userText,
           topK: 8,
-        })) as any[];
+        })) as Array<Doc<"ragChunks"> & { score: number }>;
 
         const normalized = normalizeCitations(results);
         ragContext = normalized.context;
