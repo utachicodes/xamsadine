@@ -36,6 +36,7 @@ XamSaDine combines an AI Islamic-knowledge assistant ("the Council") with educat
 | **Chat Memory** | Persistent conversations — create, switch, and delete past chats |
 | **Library** | Downloadable Islamic books across Qur'an, hadith, fiqh, and aqeedah |
 | **Classes** | Structured courses with lessons and video content |
+| **Live courses** | Vetted scholars teach paid or free live sessions; fees in FCFA, mobile money confirmed by an admin ([design](docs/scholar-teaching-portal.md)) |
 | **Events** | Community events with registration |
 | **Gamification** | XP, ranks (Talib → Murid → Bahith → Alim → Faqih), daily streaks, quizzes |
 | **Journal** | Personal journal with mood tracking, gratitude, and reflection templates |

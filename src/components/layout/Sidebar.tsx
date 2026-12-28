@@ -18,6 +18,8 @@ import {
   Heart,
   HandHeart,
   Compass,
+  Video,
+  Presentation,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
@@ -59,6 +61,8 @@ const ALL_SECTIONS: NavSection[] = [
       { icon: BookOpen, label: { en: 'Library', fr: 'Bibliothèque', ar: 'المكتبة' }, path: '/library' },
       { icon: Calendar, label: { en: 'Events', fr: 'Événements', ar: 'الفعاليات' }, path: '/events' },
       { icon: GraduationCap, label: { en: 'Classes', fr: 'Cours', ar: 'الحصص' }, path: '/classes' },
+      { icon: Video, label: { en: 'Live courses', fr: 'Cours en direct' }, path: '/live-courses' },
+      { icon: Presentation, label: { en: 'Teach', fr: 'Enseigner' }, path: '/teach' },
     ],
   },
   {

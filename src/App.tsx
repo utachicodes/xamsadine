@@ -18,6 +18,7 @@ import { InstallPrompt } from "./components/pwa/InstallPrompt";
 import { RouteMeta } from "./components/layout/RouteMeta";
 import { lazy, Suspense } from "react";
 import AppShell from "./components/layout/AppShell";
+import { TeachingLayout } from "./components/teaching/ui";
 
 // ── Core (eagerly loaded — hit on every cold visit) ──────────────────────────
 import Login from "./pages/auth/Login";
@@ -56,6 +57,14 @@ const Journal         = lazy(() => import("./pages/wellness/Journal"));
 const PeriodTracker   = lazy(() => import("./pages/wellness/PeriodTracker"));
 const Duas            = lazy(() => import("./pages/islamic/Duas"));
 const Azkar           = lazy(() => import("./pages/islamic/Azkar"));
+
+// ── Scholar teaching portal ──────────────────────────────────────────────────
+const LiveCourses     = lazy(() => import("./pages/teaching/Catalog"));
+const LiveCourse      = lazy(() => import("./pages/teaching/Course"));
+const ScholarProfile  = lazy(() => import("./pages/teaching/Scholar"));
+const MyCourses       = lazy(() => import("./pages/teaching/MyCourses"));
+const Teach           = lazy(() => import("./pages/teaching/Teach"));
+const ManageTeaching  = lazy(() => import("./pages/admin/ManageTeaching"));
 
 // ── Admin (lazy — regular users never load these) ────────────────────────────
 const AdminDashboard  = lazy(() => import("./pages/admin/Dashboard").then(m => ({ default: m.AdminDashboard })));
@@ -123,6 +132,9 @@ const App = () => {
                         <Route path=":lang?/books"       element={<AppShell><BooksCatalog /></AppShell>} />
                         <Route path=":lang?/books/:id"   element={<AppShell><BookPage /></AppShell>} />
                         <Route path=":lang?/guest-chat"   element={<div className="h-[100dvh]"><ChatInterface guest /></div>} />
+                        <Route path=":lang?/live-courses"           element={<TeachingLayout><LiveCourses /></TeachingLayout>} />
+                        <Route path=":lang?/live-courses/:courseId" element={<TeachingLayout><LiveCourse /></TeachingLayout>} />
+                        <Route path=":lang?/scholars/:scholarId"    element={<TeachingLayout><ScholarProfile /></TeachingLayout>} />
                         <Route path=":lang?/login"   element={<Login />} />
                         <Route path=":lang?/signup"  element={<Signup />} />
 
@@ -147,8 +159,12 @@ const App = () => {
                         <Route path=":lang?/azkar"       element={<ProtectedRoute><DashboardLayout><Azkar /></DashboardLayout></ProtectedRoute>} />
                         <Route path=":lang?/classes"      element={<ProtectedRoute><DashboardLayout><Classes /></DashboardLayout></ProtectedRoute>} />
 
+                        <Route path=":lang?/my-courses"  element={<ProtectedRoute><DashboardLayout><MyCourses /></DashboardLayout></ProtectedRoute>} />
+                        <Route path=":lang?/teach"       element={<ProtectedRoute><DashboardLayout><Teach /></DashboardLayout></ProtectedRoute>} />
+
                         {/* ── Admin ── */}
                         <Route path=":lang?/admin"              element={<ProtectedRoute adminOnly><DashboardLayout><AdminDashboard /></DashboardLayout></ProtectedRoute>} />
+                        <Route path=":lang?/admin/teaching"     element={<ProtectedRoute adminOnly><DashboardLayout><ManageTeaching /></DashboardLayout></ProtectedRoute>} />
                         <Route path=":lang?/admin/config"       element={<ProtectedRoute adminOnly><DashboardLayout><AdminConfig /></DashboardLayout></ProtectedRoute>} />
                         <Route path=":lang?/admin/events"       element={<ProtectedRoute adminOnly><DashboardLayout><ManageEvents /></DashboardLayout></ProtectedRoute>} />
                         <Route path=":lang?/admin/videos"       element={<ProtectedRoute adminOnly><DashboardLayout><ManageVideos /></DashboardLayout></ProtectedRoute>} />
