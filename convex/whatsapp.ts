@@ -1,6 +1,7 @@
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { rateLimiter } from "./rateLimiter";
+import { timingSafeEqual } from "./lib/timingSafeEqual";
 
 // WhatsApp (Twilio) webhook (#92): retrieval-only answers from the same
 // grounded corpus as web chat — no LLM generation here, so cost and
@@ -26,7 +27,6 @@ async function verifyTwilioSignature(
   params: Record<string, string>,
   signature: string | null,
 ): Promise<boolean> {
-  if (!signature) return false;
   const data = url + Object.keys(params).sort().map((k) => k + params[k]).join("");
   const key = await crypto.subtle.importKey(
     "raw",
@@ -37,7 +37,7 @@ async function verifyTwilioSignature(
   );
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
   const mine = btoa(String.fromCharCode(...new Uint8Array(sig)));
-  return mine === signature;
+  return timingSafeEqual(signature ?? "", mine);
 }
 
 function escapeXml(s: string): string {
