@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAuth } from '@/auth/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { ThinkingStatus } from './ThinkingStatus';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getGuestKey } from '@/lib/guest';
@@ -617,7 +618,14 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                 </div>
               </div>
             ) : (
-              <div className="py-6 space-y-6">
+              <div
+                role="log"
+                aria-live="polite"
+                aria-relevant="additions"
+                aria-busy={isLoading}
+                aria-label={tr({ en: 'Conversation', fr: 'Conversation', ar: 'المحادثة' })}
+                className="py-6 space-y-6"
+              >
                 {messages.map((message) => (
                   <div
                     key={message.id}
@@ -748,7 +756,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                 ))}
 
                 {isLoading && (
-                  <div className="flex justify-start">
+                  <div className="flex justify-start" aria-hidden="true">
                     <div className="flex gap-3">
                       <div className="flex-shrink-0 mt-1">
                         <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
@@ -770,6 +778,11 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
             )}
           </div>
         </div>
+
+        <ThinkingStatus
+          active={isLoading}
+          label={tr({ en: 'Thinking...', fr: 'Réflexion en cours...', ar: 'جارٍ التفكير...' })}
+        />
 
         <div className="border-t border-border/60 bg-background">
           <div className="max-w-3xl mx-auto w-full px-4 py-4">
@@ -826,6 +839,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={tr({ en: 'Ask a question...', fr: 'Posez une question...', ar: 'اطرح سؤالاً...' })}
                   rows={1}
+                  aria-label={tr({ en: 'Ask a question', fr: 'Posez une question', ar: 'اطرح سؤالاً' })}
                   className="flex-1 bg-transparent border-0 focus:ring-0 resize-none py-1 text-base text-foreground placeholder:text-muted-foreground min-h-[24px] max-h-[200px] outline-none"
                   disabled={isLoading}
                   onKeyDown={(e) => {
@@ -838,6 +852,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                 <button
                   type="submit"
                   disabled={isLoading || !input.trim()}
+                  aria-label={tr({ en: 'Send', fr: 'Envoyer', ar: 'إرسال' })}
                   className="h-9 w-9 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-30 transition-all flex items-center justify-center flex-shrink-0 text-primary-foreground"
                 >
                   {isLoading ? (

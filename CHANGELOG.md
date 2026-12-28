@@ -15,6 +15,9 @@ All notable changes to XamSaDine are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- **Chat a11y (#152)** — message list is now `role="log"` (`aria-live=polite`, labelled) and a visually hidden `role="status"` announces a translated "Thinking..." while a reply is pending; textarea and send button have accessible names (en/fr/ar).
+
 ### Added
 - **Hybrid query classifier (Fanar-Sadiq)** — Two-tier intent classifier based on Abbas et al. (2026). Tier 1: LLM primary classifier prompts Fanar to output structured JSON (intent, confidence, rationale, subquestions, retrieval flag) across 9 intent types. Tier 2: Embedding-based fallback using cosine similarity with 56 prototype examples when LLM fails or confidence < 0.5. Keyword fast-path handles greetings instantly with no model call. Updated `convex/intentClassifier.ts` (full rewrite), `convex/tools.ts` (confidence-aware prompt builders), `convex/llm.ts` (async classifier integration).
 - **Confidence-based abstention** — When classifier confidence is low (< 0.6), the system prompt injects an extra "LOW CONFIDENCE" section that forces the LLM to apply the Silence Rule aggressively and say "I don't know" rather than guess. Applies to fiqh rulings, Quran retrieval, and general Islamic knowledge.
