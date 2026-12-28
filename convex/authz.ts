@@ -1,33 +1,40 @@
-import type { Auth } from "convex/server";
-import { ConvexError } from "convex/values";
+import type {
+  Auth,
+  FunctionReference,
+  FunctionReturnType,
+  OptionalRestArgs,
+} from "convex/server";
 import type { Doc } from "./_generated/dataModel";
-import type { DatabaseReader } from "./_generated/server";
+import { ConvexError } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { internal } from "./_generated/api";
 
 export type Role = "user" | "moderator" | "admin" | "system";
 
-/**
- * The slice of a Convex context these helpers need: auth to resolve the
- * signed-in user, and a database reader to load their record. Query, mutation,
- * action, and HTTP-action contexts all satisfy it.
- */
+/** The slice of a Convex context these helpers need: auth to resolve the
+ * signed-in user, and runQuery to load their record. Every Convex context
+ * (action, query, mutation) satisfies it. */
 export type AuthzCtx = {
   auth: Auth;
-  db: DatabaseReader;
+  runQuery: <Q extends FunctionReference<"query", "public" | "internal">>(
+    query: Q,
+    ...args: OptionalRestArgs<Q>
+  ) => Promise<FunctionReturnType<Q>>;
 };
 
 export async function getCurrentUserOrThrow(ctx: AuthzCtx): Promise<Doc<"users">> {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new ConvexError("Please sign in to continue.");
-  const user = await ctx.db.get(userId);
+  const user = await ctx.runQuery(internal.users.getUserByIdInternal, { userId });
   if (!user) throw new ConvexError("Please sign in to continue.");
-  return user;
+  return user as Doc<"users">;
 }
 
 export async function getCurrentUser(ctx: AuthzCtx): Promise<Doc<"users"> | null> {
   const userId = await getAuthUserId(ctx);
   if (!userId) return null;
-  return ctx.db.get(userId);
+  const user = await ctx.runQuery(internal.users.getUserByIdInternal, { userId });
+  return user as Doc<"users"> | null;
 }
 
 export function hasRole(user: Doc<"users">, roles: Role[]): boolean {

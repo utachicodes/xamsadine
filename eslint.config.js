@@ -41,6 +41,12 @@ export default tseslint.config(
       "convex/quizScheduler.ts",
       "convex/seedIslamic.ts",
       "convex/periodTracker.ts",
+      "convex/webPush.ts",
+      "convex/sse.ts",
+      "convex/seedDuas.ts",
+      "convex/users.ts",
+      "convex/whatsapp.ts",
+      "convex/hadithVerifications.ts",
     ],
     rules: {
       "@typescript-eslint/no-unused-vars": "error",

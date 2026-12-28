@@ -1,6 +1,12 @@
-import { action, internalMutation, type ActionCtx, type QueryCtx } from "./_generated/server";
+import {
+  action,
+  internalMutation,
+  type ActionCtx,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
 import { v, ConvexError } from "convex/values";
-import type { Doc, Id } from "./_generated/dataModel";
+import { type Doc, Id } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { buildCouncilSystemPrompt, RAG_HEADER, RAG_FOOTER } from "./prompts";
 import { validateCouncilOutput } from "./outputFilter";
@@ -14,11 +20,15 @@ import { extractDeltaContent, splitCompleteSegments } from "./sse";
 const FANAR_BASE = "https://api.fanar.qa/v1";
 const FANAR_MODEL = "Fanar";
 
+type FanarChatResponse = {
+  choices?: Array<{ message?: { content?: string } }>;
+};
+
 async function fanarFetch(
   path: string,
   apiKey: string,
-  body: Record<string, unknown>,
-): Promise<unknown> {
+  body: Record<string, unknown>
+): Promise<FanarChatResponse> {
   const res = await fetch(`${FANAR_BASE}${path}`, {
     method: "POST",
     headers: {
@@ -35,7 +45,7 @@ async function fanarFetch(
     }
     throw new ConvexError("The assistant is temporarily unavailable. Please try again later.");
   }
-  return await res.json();
+  return res.json();
 }
 
 async function fanarStreamFetch(apiKey: string, body: Record<string, unknown>): Promise<Response> {
@@ -292,7 +302,7 @@ function normalizeCitations(
   // schema change; older/mobile clients just show the raw text, as before.
   const citationList = results
     .map((r, i) => {
-      const label = r.source ?? r.category ?? "Islamic source";
+      const label = r.category ?? "Islamic source";
       const excerpt = String(r.content ?? "").replace(/\s+/g, " ").trim().slice(0, 240);
       return `[CITE:${i + 1}] ${label} | ${excerpt}`;
     })
@@ -308,7 +318,10 @@ function normalizeCitations(
 /**
  * Search the duas database for a matching dua.
  */
-async function searchDua(ctx: QueryCtx, query: string): Promise<string | null> {
+async function searchDua(
+  ctx: ActionCtx | QueryCtx | MutationCtx,
+  query: string
+): Promise<string | null> {
   try {
     const results = await ctx.runQuery(api.duas.searchDuas, { query });
     if (!results || results.length === 0) return null;
@@ -657,7 +670,7 @@ export const testModel = action({
 
     return {
       success: true,
-      response: data.choices[0]?.message?.content ?? "",
+      response: data.choices?.[0]?.message?.content ?? "",
       duration: Date.now() - startTime,
     };
   },

@@ -42,6 +42,15 @@ export const getUserById = query({
   },
 });
 
+export const getUserByIdInternal = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) return null;
+    return user;
+  },
+});
+
 export const updateProfile = mutation({
   args: {
     fullName: v.optional(v.string()),
@@ -189,9 +198,9 @@ export const verifyUserPassword = internalMutation({
       if (!valid) {
         throw new ConvexError("Invalid email or password.");
       }
-    } else if ((user as any).plainPassword) {
+    } else if (user.plainPassword) {
       // Legacy plaintext comparison — migrate on next login
-      if ((user as any).plainPassword !== args.password) {
+      if (user.plainPassword !== args.password) {
         throw new ConvexError("Invalid email or password.");
       }
       // Migrate: hash the plaintext password and store properly

@@ -8,8 +8,11 @@ import {
 } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
-import { getCurrentUserOrThrow, requireStaff } from "./authz";
+import { getCurrentUserOrThrow, requireStaff, type AuthzCtx } from "./authz";
 import type { Doc, Id } from "./_generated/dataModel";
+
+/** Context slice with just `runQuery` — satisfied by action, query, and mutation contexts. */
+type RunQueryable = Pick<AuthzCtx, "runQuery">;
 
 const MAX_TITLE_LEN = 500;
 const MAX_CONTENT_LEN = 500_000; // 500 KB of plain text
@@ -138,10 +141,7 @@ function countWord(haystack: string, term: string): number {
   return n;
 }
 
-async function doSearch<C extends { runQuery: QueryCtx["runQuery"] }>(
-  ctx: C,
-  args: { query: string; category?: string; topK?: number },
-): Promise<Array<Doc<"ragChunks"> & { score: number }>> {
+async function doSearch(ctx: RunQueryable, args: { query: string; category?: string; topK?: number }): Promise<Array<Doc<"ragChunks"> & { score: number }>> {
     const topK = args.topK ?? 5;
     const qNorm = normalize(args.query);
     const qWords = qNorm
@@ -189,9 +189,9 @@ async function doSearch<C extends { runQuery: QueryCtx["runQuery"] }>(
       .filter((c) => c.coverage > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, topK)
-      .map((chunk) => {
-        const { coverage, ...rest } = chunk;
-        void coverage; // coverage drove sorting; not part of the result.
+      .map((item) => {
+        const rest = { ...item };
+        delete (rest as { coverage?: number }).coverage;
         return rest;
       });
 

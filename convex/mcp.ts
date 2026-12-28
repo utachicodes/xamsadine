@@ -116,13 +116,11 @@ export const mcpHttpAction = httpAction(async (ctx, req) => {
       case "tools/list":
         return ok(id, { tools: TOOLS });
       case "tools/call": {
-        const p =
-          typeof params === "object" && params !== null ? params : {};
+        const p = (typeof params === "object" && params !== null ? params : {}) as Record<string, unknown>;
         const name = typeof p.name === "string" ? p.name : undefined;
-        const a =
-          typeof p.arguments === "object" && p.arguments !== null
-            ? p.arguments
-            : {};
+        const a = (typeof p.arguments === "object" && p.arguments !== null
+          ? p.arguments
+          : {}) as Record<string, unknown>;
         if (name === "search") {
           if (typeof a.query !== "string" || a.query.trim() === "") {
             return rpcError(id, -32602, "search requires a non-empty string 'query'.");

@@ -1,4 +1,5 @@
-import { QueryCtx } from "./_generated/server";
+import { QueryCtx, query } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { getCurrentUser } from "./authz";
 
 export const dashboard = query({
@@ -40,13 +41,16 @@ export const dashboard = query({
     ).length;
 
     const adminUsers = totalUsers.filter(
-      (u) => u.role === "admin" || u.role === "system",
+      (u: Doc<"users">) => u.role === "admin" || u.role === "system",
     ).length;
 
-    const newUsersToday = totalUsers.filter((u) => u._creationTime >= todayMs).length;
+    const newUsersToday = totalUsers.filter(
+      (u: Doc<"users">) => u._creationTime >= todayMs,
+    ).length;
 
     const paidSubscribers = totalUsers.filter(
-      (u) => u.subscriptionTier === "student" || u.subscriptionTier === "pro",
+      (u: Doc<"users">) =>
+        u.subscriptionTier === "student" || u.subscriptionTier === "pro",
     ).length;
 
     const payments = allActivity.filter(
@@ -75,12 +79,14 @@ export const dashboard = query({
       paidSubscribers,
       totalRevenue,
       revenueThisMonth,
-      recentActivity: recentActivity.map((a) => ({
-        _id: a._id,
-        userId: a.userId,
-        activityType: a.activityType,
-        createdAt: a.createdAt,
-      })),
+      recentActivity: recentActivity.map(
+        (a: Doc<"userActivity">) => ({
+          _id: a._id,
+          userId: a.userId,
+          activityType: a.activityType,
+          createdAt: a.createdAt,
+        }),
+      ),
     };
   },
 });

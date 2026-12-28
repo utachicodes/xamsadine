@@ -28,7 +28,7 @@ export const searchVerification = query({
 export const seedHadithVerifications = mutation({
   args: {},
   handler: async (ctx) => {
-    await requireStaff(ctx as any);
+    await requireStaff(ctx);
     const existing = await ctx.db.query("hadithVerifications").collect();
     if (existing.length > 0) {
       return { inserted: 0, skipped: existing.length };
