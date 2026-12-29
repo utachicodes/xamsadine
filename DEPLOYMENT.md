@@ -34,6 +34,21 @@ Set on Convex via `npx convex env set <NAME> <VALUE>`:
 | `ADMIN_EMAILS` | Yes | Comma-separated admin emails |
 | `FANAR_API_KEY` | Yes | Fanar API key for the AI chat |
 
+Calls (classes and consultations) also need a [LiveKit](https://livekit.io) server. Until all three are set, sessions can be booked but nobody can join, and `/admin/teaching` shows a warning:
+
+| Variable | Purpose |
+|----------|---------|
+| `LIVEKIT_URL` | `wss://…` address of the media server |
+| `LIVEKIT_API_KEY` | API key |
+| `LIVEKIT_API_SECRET` | API secret. Never put it in a `VITE_` variable |
+
+Two ways to run LiveKit:
+
+- **LiveKit Cloud** — create a project and copy its URL, key and secret. Nothing else to change.
+- **Self-hosted** — run `livekit-server` at `live.xamsadine.ai` with TLS, its built-in TURN server on port 443 (many mobile networks block direct media), and `room.auto_create: false`. For another address, add it to `connect-src` in `vercel.json`.
+
+Do not turn on recording (egress) in LiveKit: the app tells people that calls are not recorded.
+
 Set on Vercel:
 
 | Variable | Required | Purpose |

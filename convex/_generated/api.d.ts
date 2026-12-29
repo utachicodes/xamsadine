@@ -28,6 +28,7 @@ import type * as http from "../http.js";
 import type * as intentClassifier from "../intentClassifier.js";
 import type * as journal from "../journal.js";
 import type * as lib_password from "../lib/password.js";
+import type * as lib_timingSafeEqual from "../lib/timingSafeEqual.js";
 import type * as library from "../library.js";
 import type * as llm from "../llm.js";
 import type * as mcp from "../mcp.js";
@@ -100,6 +101,7 @@ declare const fullApi: ApiFromModules<{
   intentClassifier: typeof intentClassifier;
   journal: typeof journal;
   "lib/password": typeof lib_password;
+  "lib/timingSafeEqual": typeof lib_timingSafeEqual;
   library: typeof library;
   llm: typeof llm;
   mcp: typeof mcp;

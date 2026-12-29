@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAction, useMutation } from 'convex/react';
 import { ConnectionState, Track, type Participant, type Room } from 'livekit-client';
 import { LogOut, Mic, MicOff, MonitorUp, PhoneOff, UserX, Users, Video, VideoOff } from 'lucide-react';
@@ -108,8 +109,9 @@ export function CallRoom({
   const canShareScreen = host && !!navigator.mediaDevices?.getDisplayMedia;
   const reconnecting = room.state === ConnectionState.Reconnecting || room.state === ConnectionState.SignalReconnecting;
 
-  return (
-    <div className="ph-no-capture fixed inset-0 z-50 flex flex-col bg-neutral-950 text-neutral-50">
+  // On <body>, above the app's own bars: they would cover the controls on phones.
+  return createPortal(
+    <div className="ph-no-capture fixed inset-0 z-[100] flex flex-col bg-neutral-950 pb-[env(safe-area-inset-bottom)] text-neutral-50">
       {others.map((p) => (
         <div key={p.identity} hidden>
           <AudioOf participant={p} source={Track.Source.Microphone} />
@@ -196,7 +198,8 @@ export function CallRoom({
             </Button>
           ))}
       </footer>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

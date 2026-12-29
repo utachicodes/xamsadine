@@ -7,9 +7,11 @@ for their families. This lets them teach live courses online for a fee.
 
 | Who | Where | What |
 |-----|-------|------|
-| Visitor | `/live-courses` | Browses courses and scholar profiles. No meeting links. |
+| Visitor | `/live-courses` | Browses courses and scholar profiles. |
 | Learner or parent | course page, `/my-courses` | Enrols, pays by mobile money, declares the receipt number, joins once confirmed. |
-| Scholar | `/teach` | Applies; once approved creates courses and sessions, publishes, sees learners and earnings. |
+| Anyone signed in | `/consultations` | Books a private one-to-one slot, with an optional note only the scholar can read in the app. |
+| Participants | `/call/:sessionId` | The call itself. |
+| Scholar | `/teach` | Applies; once approved opens consultation slots, creates courses and sessions, publishes, runs calls, sees learners and earnings. |
 | Admin | `/admin/teaching` | Vets scholars, sets the fee and receiving accounts, confirms, rejects and refunds payments, records payouts, suspends, handles reports. |
 
 Code: `convex/teaching/` (server), `src/pages/teaching/`,
@@ -19,10 +21,8 @@ Code: `convex/teaching/` (server), `src/pages/teaching/`,
 
 - Only an approved scholar can create or publish a course, and only their own.
 - Publishing and enrolling need at least one future session.
-- A meeting link is returned only to the account with a **confirmed** enrolment,
-  and only while the scholar is approved and the course is not suspended.
-- Links must be https on Google Meet, Zoom, Jitsi or Microsoft Teams. WhatsApp
-  and Telegram links are refused so that no private chat is opened.
+- Sessions take place in the app (see Calls). There are no external links.
+- A teacher cannot have two sessions at the same time, of either kind.
 - Price and platform fee are copied onto each enrolment. Later changes do not
   alter it. The fee defaults to 0 and is capped at 30 %.
 - An unpaid enrolment holds a seat for 48 hours.
@@ -31,6 +31,43 @@ Code: `convex/teaching/` (server), `src/pages/teaching/`,
   course, or pay themselves.
 - Vetting, payments, payouts, settings and suspensions are written to
   `teachingAudit`, which no function edits or deletes.
+
+## Calls
+
+`convex/teaching/calls.ts` decides who may enter; `livekit.ts` talks to the media
+server; `src/components/call/` is the screen.
+
+- `calls.join` checks the caller, then signs a token for **one** room that is
+  valid for two minutes. Room names are random and never shown.
+- Only the teacher, or an account with a **confirmed** place, gets one: the
+  teacher from 30 minutes before, learners from 10 minutes before, both until 30
+  minutes after the planned end. Admins cannot listen in.
+- Learners wait until the teacher has opened the call.
+- One place is one connection. A second device replaces the first, so a place
+  cannot be shared.
+- Media is encrypted in the browser with a key per session. The media server
+  only relays it. The key is stored in our database (`callRooms`), so this
+  protects against the media provider, not against someone with full access to
+  our backend.
+- In a class only the teacher can use a camera or share a screen. In a
+  consultation both sides can use a camera; everything works with audio alone.
+- The teacher can mute, remove (for the rest of the session) and end.
+- Refund, cancellation, suspension and removal disconnect people from a running
+  call. `calls.enforce` repeats for 11 minutes, because a disconnected browser
+  can hold a refreshed token for ten.
+- Nothing is recorded, and there is no chat or file transfer in calls.
+
+## Consultations
+
+A slot is a one-place `courses` row of kind `consultation` with one session, so
+booking, payment, refund and payout are the same code as for courses.
+
+- Paid slots close 12 hours ahead, because a person checks each payment. Free
+  slots close 15 minutes ahead.
+- An unpaid booking holds the slot for two hours.
+- When a scholar withdraws a slot, free and unpaid bookings end. Paid ones stay
+  and are flagged to admins as a refund to make.
+- Adults only.
 
 ## Payments
 
@@ -95,24 +132,27 @@ Do not open paid enrolment before the first four are settled.
    teaching protects learners.
 8. **Children at launch.** Whether to allow them at all, how age is checked, and
    whether a second adult or recording rule is required.
-9. **Meeting services** allowed on the link list.
+9. **Media server**: LiveKit Cloud or self-hosted (see `DEPLOYMENT.md`), and
+   in which country calls are relayed.
 10. **Translations.** Wolof and Arabic need a human translator. The French copy
     needs a proofread.
 
 ## Known limits
 
 - Age is self-declared and accounts have no email verification.
-- A confirmed learner can forward a meeting link. Scholars should use waiting
-  rooms.
-- No notifications: learners see confirmation when they open the course page or
-  "My courses".
+- No app can stop a participant from recording their own screen.
+- If the teacher's connection drops, learners stay in the call together until
+  the teacher returns, ends it or the time is up.
+- A consultation cannot be moved to another time; withdraw it and open a new one.
+- Notifications need the person to have enabled push. There is no email.
 - No photos, documents, recordings, ratings or certificates.
 - Admin lists show the latest 100 to 200 rows; the catalogue the latest 100
   published courses.
 
 ## Launch checklist
 
-1. Deploy the Convex backend (new tables only, nothing existing changes).
+1. Deploy the Convex backend (new tables only, nothing existing changes) and set
+   the three `LIVEKIT_*` variables. Test one real call between two mobile networks.
 2. In `/admin/teaching`, set the fee and the receiving accounts.
 3. Make sure at least two people have admin accounts, so that one can handle the
    other's applications and purchases.
