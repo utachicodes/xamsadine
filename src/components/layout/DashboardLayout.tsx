@@ -73,7 +73,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
       {/* Main column */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
         <DashboardTopbar onOpenMobileSidebar={() => setMobileOpen(true)} />
-        <main className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar pb-safe md:pb-safe pb-20">{children}</main>
+        <main className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar pb-bottom-nav md:pb-safe">{children}</main>
       </div>
 
       {/* Mobile bottom nav */}

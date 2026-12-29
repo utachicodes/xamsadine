@@ -5,8 +5,10 @@ const DAY = 24 * HOUR;
 
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   // Auth
-  failedLogins:  { kind: "token bucket", rate: 10,    period: HOUR },
-  signUp:        { kind: "fixed window", rate: 5,     period: MINUTE },
+  // Keyed by email; cleared on a successful sign-in.
+  loginAttempts: { kind: "token bucket", rate: 10,    period: HOUR,   capacity: 10 },
+  // Global (no reliable IP in Convex): sized for a launch-day peak.
+  signUp:        { kind: "fixed window", rate: 100,   period: MINUTE },
   // AI council
   councilAsk:    { kind: "token bucket", rate: 20,    period: MINUTE, capacity: 5 },
   // Guest council chat (#79): per-device-key daily cap + global daily budget.
@@ -25,4 +27,12 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   qadaaAction:   { kind: "token bucket", rate: 60,    period: HOUR,   capacity: 20 },
   // External awardXp calls (not internal quiz/daily grants)
   xpAward:       { kind: "fixed window", rate: 50,    period: DAY },
+  // Scholar teaching portal, all keyed per user.
+  teachingProfile:     { kind: "fixed window", rate: 10,  period: DAY },
+  teachingCourseWrite: { kind: "token bucket", rate: 120, period: HOUR, capacity: 40 },
+  teachingEnrol:       { kind: "token bucket", rate: 20,  period: HOUR, capacity: 8 },
+  teachingPayment:     { kind: "fixed window", rate: 10,  period: HOUR },
+  callJoin:            { kind: "token bucket", rate: 60,  period: HOUR, capacity: 20 },
+  callModerate:        { kind: "token bucket", rate: 300, period: HOUR, capacity: 60 },
+  teachingReport:      { kind: "fixed window", rate: 10,  period: DAY },
 });

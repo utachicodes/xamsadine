@@ -99,6 +99,8 @@ export const QuizWidget = () => {
               <button
                 type="button"
                 onClick={() => setCollapsed(!collapsed)}
+                aria-expanded={!collapsed}
+                aria-label="Quiz"
                 className="p-1.5 text-muted-foreground hover:bg-muted rounded-lg transition-colors"
               >
                 {collapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}

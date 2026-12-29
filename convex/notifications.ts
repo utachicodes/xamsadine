@@ -1,9 +1,12 @@
 import { mutation, internalMutation, internalQuery, query, internalAction, action } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
+import type { ActionCtx } from "./_generated/server";
 import { getCurrentUserOrThrow } from "./authz";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { Coordinates, CalculationMethod, PrayerTimes } from "adhan";
+import { nextDailyRun, prayersBetween, type PrayerKey } from "./lib/prayerSchedule";
+import { isoDayIn, ramadanFor } from "./lib/ramadan";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -34,45 +37,59 @@ function getUtcOffsetMs(timezone: string): number {
   return localMs - now.getTime(); // positive = UTC+
 }
 
-function getPrayerTimesUtc(
-  lat: number,
-  lng: number,
-  timezone: string,
-  method: string
-) {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const get = (t: string) =>
-    parseInt(parts.find((p) => p.type === t)?.value ?? "0");
-  const localDate = new Date(get("year"), get("month") - 1, get("day"));
+const PRAYER_LABELS: Record<PrayerKey, string> = {
+  fajr: "Fajr",
+  dhuhr: "Dhuhr",
+  asr: "Asr",
+  maghrib: "Maghrib",
+  isha: "Isha",
+};
 
-  const coords = new Coordinates(lat, lng);
-  const params =
-    method === "ISNA"
-      ? CalculationMethod.NorthAmerica()
-      : method === "Egypt"
-      ? CalculationMethod.Egyptian()
-      : method === "Karachi"
-      ? CalculationMethod.Karachi()
-      : method === "UmmAlQura"
-      ? CalculationMethod.UmmAlQura()
-      : CalculationMethod.MuslimWorldLeague();
+/** The prayers this person wants to hear about between two instants. */
+function prayersToSend(s: Doc<"notificationSettings">, from: number, until: number) {
+  if (!s.prayerEnabled || s.latitude === undefined || s.longitude === undefined || !s.timezone) return [];
+  const place = { latitude: s.latitude, longitude: s.longitude, timezone: s.timezone, method: s.calculationMethod };
+  return prayersBetween(place, from, until).filter(({ key }) => s[`${key}Enabled`] !== false);
+}
 
-  const pt = new PrayerTimes(coords, localDate, params);
-  const offset = getUtcOffsetMs(timezone);
+const DEFAULT_SUHOOR_MINUTES = 45;
 
-  return {
-    fajr: pt.fajr.getTime() - offset,
-    dhuhr: pt.dhuhr.getTime() - offset,
-    asr: pt.asr.getTime() - offset,
-    maghrib: pt.maghrib.getTime() - offset,
-    isha: pt.isha.getTime() - offset,
-  };
+/** Wake-ups before Fajr between two instants, on Ramadan days only. */
+export function suhoorToSend(
+  s: Pick<Doc<"notificationSettings">, "suhoorEnabled" | "suhoorMinutes" | "latitude" | "longitude" | "timezone" | "calculationMethod">,
+  startOffset: number,
+  from: number,
+  until: number,
+): { at: number; day: number }[] {
+  const { latitude, longitude, timezone } = s;
+  if (!s.suhoorEnabled || latitude === undefined || longitude === undefined || !timezone) return [];
+  const lead = (s.suhoorMinutes ?? DEFAULT_SUHOOR_MINUTES) * 60_000;
+  return prayersBetween({ latitude, longitude, timezone, method: s.calculationMethod }, from + lead, until + lead)
+    .filter(({ key }) => key === "fajr")
+    .flatMap(({ at }) => {
+      const day = ramadanFor(isoDayIn(at, timezone), startOffset)?.day;
+      return day ? [{ at: at - lead, day }] : [];
+    });
+}
+
+/** Queue one person's prayer and suhoor notifications between two instants. */
+async function scheduleTimedPushes(ctx: ActionCtx, s: Doc<"notificationSettings">, from: number, until: number) {
+  for (const { key, at } of prayersToSend(s, from, until)) {
+    await ctx.scheduler.runAt(at, internal.notifications.deliverPrayerPush, {
+      userId: s.userId,
+      prayerName: key,
+      prayerLabel: PRAYER_LABELS[key],
+    });
+  }
+  if (!s.suhoorEnabled) return;
+  const startOffset = await ctx.runQuery(internal.ramadan._startOffset, { userId: s.userId });
+  for (const { at, day } of suhoorToSend(s, startOffset, from, until)) {
+    await ctx.scheduler.runAt(at, internal.notifications.deliverSuhoorPush, {
+      userId: s.userId,
+      day,
+      minutes: s.suhoorMinutes ?? DEFAULT_SUHOOR_MINUTES,
+    });
+  }
 }
 
 /** Parse "HH:MM" and return the UTC ms timestamp for that time today in the
@@ -134,6 +151,18 @@ const COPY = {
   prayer: {
     en: (label: string) => `Time for ${label}. Take a breath — this moment is yours.`,
     fr: (label: string) => `C'est l'heure de ${label}. Une pause, juste pour toi et Allah.`,
+  },
+  suhoor: {
+    title: { en: "Suhoor", fr: "Souhour" },
+    body: {
+      en: (minutes: number) => `Fajr is in ${minutes} minutes.`,
+      fr: (minutes: number) => `Le Fajr est dans ${minutes} minutes.`,
+    },
+    // The 30th day exists only if the moon was not seen.
+    lastDay: {
+      en: (minutes: number) => `Fajr is in ${minutes} minutes. If Eid was announced where you live, do not fast today.`,
+      fr: (minutes: number) => `Le Fajr est dans ${minutes} minutes. Si l'Aïd a été annoncé chez toi, ne jeûne pas aujourd'hui.`,
+    },
   },
   quran: {
     title: { en: "Quran time", fr: "Temps pour le Coran" },
@@ -276,9 +305,17 @@ export const saveSettings = mutation({
     longitude: v.optional(v.number()),
     timezone: v.optional(v.string()),
     calculationMethod: v.optional(v.string()),
+    quietHoursEnabled: v.optional(v.boolean()),
+    language: v.optional(v.string()),
+    suhoorEnabled: v.optional(v.boolean()),
+    suhoorMinutes: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUserOrThrow(ctx);
+    const minutes = args.suhoorMinutes;
+    if (minutes !== undefined && !(Number.isInteger(minutes) && minutes >= 10 && minutes <= 180)) {
+      throw new Error("Choose between 10 and 180 minutes.");
+    }
     const existing = await ctx.db
       .query("notificationSettings")
       .withIndex("userId", (q) => q.eq("userId", user._id))
@@ -310,32 +347,8 @@ export const scheduleForToday = action({
     const now = Date.now();
 
     // Prayer times
-    if (settings.prayerEnabled && settings.latitude && settings.longitude && settings.timezone) {
-      const times = getPrayerTimesUtc(
-        settings.latitude,
-        settings.longitude,
-        settings.timezone,
-        settings.calculationMethod ?? "MuslimWorldLeague"
-      );
-      const prayers = [
-        { key: "fajr",    enabled: settings.fajrEnabled    !== false, label: "Fajr" },
-        { key: "dhuhr",   enabled: settings.dhuhrEnabled   !== false, label: "Dhuhr" },
-        { key: "asr",     enabled: settings.asrEnabled     !== false, label: "Asr" },
-        { key: "maghrib", enabled: settings.maghribEnabled !== false, label: "Maghrib" },
-        { key: "isha",    enabled: settings.ishaEnabled    !== false, label: "Isha" },
-      ];
-      for (const p of prayers) {
-        if (!p.enabled) continue;
-        const t = times[p.key as keyof typeof times];
-        if (t > now) {
-          await ctx.scheduler.runAt(t, internal.notifications.deliverPrayerPush, {
-            userId,
-            prayerName: p.key,
-            prayerLabel: p.label,
-          });
-        }
-      }
-    }
+    // The daily job covers everything after its next run.
+    await scheduleTimedPushes(ctx, settings, now, nextDailyRun(now));
 
     const tz = settings.timezone ?? "Africa/Dakar";
     const quiet = settings.quietHoursEnabled !== false;
@@ -415,65 +428,15 @@ export const scheduleDailyPrayerNotifications = internalAction({
     );
 
     for (const s of settings) {
-      if (!s.latitude || !s.longitude || !s.timezone) continue;
-
       const subs = await ctx.runQuery(
         internal.notifications._getSubscriptionsForUser,
         { userId: s.userId }
       );
       if (subs.length === 0) continue;
 
-      const times = getPrayerTimesUtc(
-        s.latitude,
-        s.longitude,
-        s.timezone,
-        s.calculationMethod ?? "MuslimWorldLeague"
-      );
-      const now = Date.now();
-
-      const prayers = [
-        {
-          key: "fajr",
-          enabled: s.fajrEnabled !== false,
-          label: "Fajr",
-        },
-        {
-          key: "dhuhr",
-          enabled: s.dhuhrEnabled !== false,
-          label: "Dhuhr",
-        },
-        {
-          key: "asr",
-          enabled: s.asrEnabled !== false,
-          label: "Asr",
-        },
-        {
-          key: "maghrib",
-          enabled: s.maghribEnabled !== false,
-          label: "Maghrib",
-        },
-        {
-          key: "isha",
-          enabled: s.ishaEnabled !== false,
-          label: "Isha",
-        },
-      ];
-
-      for (const prayer of prayers) {
-        if (!prayer.enabled) continue;
-        const t = times[prayer.key as keyof typeof times];
-        if (t > now) {
-          await ctx.scheduler.runAt(
-            t,
-            internal.notifications.deliverPrayerPush,
-            {
-              userId: s.userId,
-              prayerName: prayer.key,
-              prayerLabel: prayer.label,
-            }
-          );
-        }
-      }
+      // From the job's planned time, so that a late start skips nothing.
+      const until = nextDailyRun(Date.now());
+      await scheduleTimedPushes(ctx, s, until - 24 * 60 * 60 * 1000, until);
     }
   },
 });
@@ -507,6 +470,30 @@ export const deliverPrayerPush = internalAction({
         icon: "/icons/icon-192.png",
         tag: `prayer-${prayerName}`,
         url: "/prayer-times",
+      });
+    }
+  },
+});
+
+export const deliverSuhoorPush = internalAction({
+  args: { userId: v.id("users"), day: v.number(), minutes: v.number() },
+  handler: async (ctx, { userId, day, minutes }) => {
+    const settings = await ctx.runQuery(internal.notifications._getSettingsForUser, { userId });
+    // Turned off, or moved to another time, since this was queued.
+    if (!settings?.suhoorEnabled || (settings.suhoorMinutes ?? DEFAULT_SUHOOR_MINUTES) !== minutes) return;
+
+    const l = lang(settings);
+    const subs = await ctx.runQuery(internal.notifications._getSubscriptionsForUser, { userId });
+    for (const sub of subs) {
+      await ctx.runAction(internal.webPush.sendPush, {
+        endpoint: sub.endpoint,
+        p256dh: sub.p256dh,
+        auth: sub.auth,
+        title: COPY.suhoor.title[l],
+        body: day === 30 ? COPY.suhoor.lastDay[l](minutes) : COPY.suhoor.body[l](minutes),
+        icon: "/icons/icon-192.png",
+        tag: "suhoor",
+        url: "/ramadan",
       });
     }
   },
@@ -621,7 +608,7 @@ export const _getAllPrayerSettings = internalQuery({
   handler: async (ctx) => {
     return await ctx.db
       .query("notificationSettings")
-      .filter((q) => q.eq(q.field("prayerEnabled"), true))
+      .filter((q) => q.or(q.eq(q.field("prayerEnabled"), true), q.eq(q.field("suhoorEnabled"), true)))
       .collect();
   },
 });

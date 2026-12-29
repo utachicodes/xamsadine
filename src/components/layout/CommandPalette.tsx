@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from 'convex/react';
 import {
-  MessageSquare, LayoutDashboard, BookOpen, Clock, Coins, Compass, CalendarDays,
+  MessageSquare, LayoutDashboard, BookOpen, Clock, Moon, Coins, Compass, CalendarDays,
   HandHeart, Sparkles, Library, GraduationCap, Calendar, NotebookPen, Settings,
   type LucideIcon,
 } from 'lucide-react';
@@ -17,6 +17,7 @@ import { useTr, type Loc } from '@/lib/i18n';
 const NAV: { to: string; icon: LucideIcon; label: Loc }[] = [
   { to: '/dashboard', icon: LayoutDashboard, label: { en: 'Dashboard', fr: 'Tableau de bord', ar: 'لوحة التحكم' } },
   { to: '/quran', icon: BookOpen, label: { en: 'Quran', fr: 'Coran', ar: 'القرآن' } },
+  { to: '/ramadan', icon: Moon, label: { en: 'Ramadan', fr: 'Ramadan', ar: 'رمضان' } },
   { to: '/prayer-times', icon: Clock, label: { en: 'Prayer times', fr: 'Horaires de prière', ar: 'أوقات الصلاة' } },
   { to: '/zakat', icon: Coins, label: { en: 'Zakat calculator', fr: 'Calculateur de zakat', ar: 'حاسبة الزكاة' } },
   { to: '/qibla', icon: Compass, label: { en: 'Qibla finder', fr: 'Direction de la qibla', ar: 'محدد اتجاه القبلة' } },

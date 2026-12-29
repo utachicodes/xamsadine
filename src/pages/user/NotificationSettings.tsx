@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { LS_METHOD_KEY } from "@/pages/tools/prayer/prayerHelpers";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { logger } from "@/lib/logger";
@@ -51,6 +52,8 @@ interface NotificationSettingsState {
   duaReminderEnabled: boolean;
   duaReminderTimes: string[];
   quietHoursEnabled: boolean;
+  suhoorEnabled: boolean;
+  suhoorMinutes: number;
 }
 
 // ─── constants ────────────────────────────────────────────────────────────────
@@ -64,24 +67,26 @@ const PRAYERS: { key: keyof PrayerToggles; en: string; fr: string; ar: string }[
 ];
 
 const TIMEZONES = [
-  { value: "Africa/Dakar",      label: "Africa/Dakar" },
-  { value: "Africa/Abidjan",    label: "Africa/Abidjan" },
-  { value: "Africa/Accra",      label: "Africa/Accra" },
-  { value: "Africa/Lagos",      label: "Africa/Lagos" },
-  { value: "Africa/Cairo",      label: "Africa/Cairo" },
-  { value: "Africa/Nairobi",    label: "Africa/Nairobi" },
-  { value: "Europe/London",     label: "Europe/London" },
-  { value: "Europe/Paris",      label: "Europe/Paris" },
-  { value: "Asia/Riyadh",       label: "Asia/Riyadh" },
-  { value: "Asia/Dubai",        label: "Asia/Dubai" },
-  { value: "Asia/Karachi",      label: "Asia/Karachi" },
-  { value: "Asia/Jakarta",      label: "Asia/Jakarta" },
-  { value: "America/New_York",  label: "America/New_York" },
+  "Africa/Dakar",
+  "Africa/Abidjan",
+  "Africa/Accra",
+  "Africa/Lagos",
+  "Africa/Cairo",
+  "Africa/Nairobi",
+  "Europe/London",
+  "Europe/Paris",
+  "Asia/Riyadh",
+  "Asia/Dubai",
+  "Asia/Karachi",
+  "Asia/Jakarta",
+  "America/New_York",
 ];
+
+const DEVICE_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Dakar";
 
 const DEFAULT_SETTINGS: NotificationSettingsState = {
   prayers: { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false },
-  prayerLocation: { lat: "", lng: "", timezone: "Africa/Dakar" },
+  prayerLocation: { lat: "", lng: "", timezone: DEVICE_TIMEZONE },
   quranReminderEnabled: true,
   quranReminderTime: "10:00",
   dailyContentEnabled: true,
@@ -89,6 +94,8 @@ const DEFAULT_SETTINGS: NotificationSettingsState = {
   duaReminderEnabled: false,
   duaReminderTimes: ["09:00", "14:00", "20:00"],
   quietHoursEnabled: true,
+  suhoorEnabled: false,
+  suhoorMinutes: 45,
 };
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -107,19 +114,21 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 const NotificationSettings: React.FC = () => {
   const { language } = useLanguage();
 
-  // Convex hooks — the modules are not yet in generated types, so we cast.
-  const getVapidPublicKey = useAction((api as any).webPush.getVapidPublicKey);
-  const savedSettings = useQuery((api as any).notifications.getMySettings);
-  const saveSubscription = useMutation((api as any).notifications.saveSubscription);
-  const saveSettings = useMutation((api as any).notifications.saveSettings);
-  const sendTestNotification = useAction((api as any).notifications.sendTestNotification);
-  const scheduleForToday = useAction((api as any).notifications.scheduleForToday);
+  const getVapidPublicKey = useAction(api.webPush.getVapidPublicKey);
+  const savedSettings = useQuery(api.notifications.getMySettings);
+  const saveSubscription = useMutation(api.notifications.saveSubscription);
+  const saveSettings = useMutation(api.notifications.saveSettings);
+  const sendTestNotification = useAction(api.notifications.sendTestNotification);
+  const scheduleForToday = useAction(api.notifications.scheduleForToday);
 
   // Permission state
   const [permission, setPermission] = useState<PermissionState>("default");
 
   // Local form state
   const [settings, setSettings] = useState<NotificationSettingsState>(DEFAULT_SETTINGS);
+
+  // The device's zone and the saved one are always offered, listed or not.
+  const timezones = [...new Set([DEVICE_TIMEZONE, settings.prayerLocation.timezone, ...TIMEZONES])];
 
   // Loading flags
   const [subscribing, setSubscribing] = useState(false);
@@ -150,7 +159,7 @@ const NotificationSettings: React.FC = () => {
       prayerLocation: {
         lat:      s.latitude != null ? String(s.latitude) : "",
         lng:      s.longitude != null ? String(s.longitude) : "",
-        timezone: typeof s.timezone === "string" ? s.timezone : "Africa/Dakar",
+        timezone: typeof s.timezone === "string" ? s.timezone : DEVICE_TIMEZONE,
       },
       quranReminderEnabled: s.quranEnabled !== false,
       quranReminderTime:    typeof s.quranTime === "string" ? s.quranTime : "10:00",
@@ -159,6 +168,8 @@ const NotificationSettings: React.FC = () => {
       duaReminderEnabled:   s.duaReminderEnabled === true,
       duaReminderTimes:     Array.isArray(s.duaReminderTimes) ? s.duaReminderTimes : ["09:00", "14:00", "20:00"],
       quietHoursEnabled:    s.quietHoursEnabled !== false,
+      suhoorEnabled:        s.suhoorEnabled === true,
+      suhoorMinutes:        typeof s.suhoorMinutes === "number" ? s.suhoorMinutes : 45,
     });
   }, [savedSettings]);
 
@@ -219,7 +230,7 @@ const NotificationSettings: React.FC = () => {
         setSettings((prev) => ({
           ...prev,
           prayerLocation: {
-            ...prev.prayerLocation,
+            timezone: DEVICE_TIMEZONE,
             lat: pos.coords.latitude.toFixed(6),
             lng: pos.coords.longitude.toFixed(6),
           },
@@ -252,6 +263,8 @@ const NotificationSettings: React.FC = () => {
         latitude:           lat,
         longitude:          lng,
         timezone:           settings.prayerLocation.timezone || undefined,
+        // Same method as the Prayer Times page, so both show the same times.
+        calculationMethod:  localStorage.getItem(LS_METHOD_KEY) ?? undefined,
         quranEnabled:       settings.quranReminderEnabled,
         quranTime:          settings.quranReminderTime,
         dailyContentEnabled: settings.dailyContentEnabled,
@@ -259,6 +272,8 @@ const NotificationSettings: React.FC = () => {
         duaReminderEnabled: settings.duaReminderEnabled,
         duaReminderTimes:   settings.duaReminderTimes,
         quietHoursEnabled:  settings.quietHoursEnabled,
+        suhoorEnabled:      settings.suhoorEnabled,
+        suhoorMinutes:      settings.suhoorMinutes,
         language:           language === "fr" ? "fr" : "en",
       });
       // Immediately schedule any remaining notifications for today so the user
@@ -339,6 +354,10 @@ const NotificationSettings: React.FC = () => {
     "dua.times":                { en: "Reminder times",              fr: "Heures des rappels" },
     "dua.addTime":              { en: "Add time",                    fr: "Ajouter une heure" },
     "dua.removeTime":           { en: "Remove",                      fr: "Supprimer" },
+    "suhoor.title":             { en: "Suhoor wake-up (Ramadan)",    fr: "Réveil du souhour (Ramadan)" },
+    "suhoor.desc":              { en: "A notification before Fajr, on Ramadan days only. It needs your location above. Do not rely on it alone: keep an alarm.", fr: "Une notification avant le Fajr, les jours de Ramadan seulement. Votre position ci-dessus est nécessaire. Ne comptez pas que sur elle : gardez un réveil." },
+    "suhoor.minutes":           { en: "Before Fajr",                 fr: "Avant le Fajr" },
+    "suhoor.needsLocation":     { en: "Add your location above to receive it.", fr: "Ajoutez votre position ci-dessus pour la recevoir." },
     "quiet.title":              { en: "Focus & Rest",                fr: "Focus et repos" },
     "quiet.desc":               { en: "Between 22:00 and 07:00, we hold every reminder except prayer times — sleep comes first.", fr: "Entre 22h00 et 7h00, tous les rappels sont mis en attente sauf les prières — le sommeil d'abord." },
     "quiet.enable":             { en: "Quiet hours",                 fr: "Heures calmes" },
@@ -462,6 +481,7 @@ const NotificationSettings: React.FC = () => {
                 </span>
               </div>
               <Switch
+                aria-label={PRAYERS.find((p) => p.key === key)?.[language === "fr" ? "fr" : "en"]}
                 checked={settings.prayers[key]}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({
@@ -553,9 +573,9 @@ const NotificationSettings: React.FC = () => {
               }
               className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
             >
-              {TIMEZONES.map((tz) => (
-                <option key={tz.value} value={tz.value}>
-                  {tz.label}
+              {timezones.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
                 </option>
               ))}
             </select>
@@ -576,6 +596,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("quran.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("quran.title")}
                 checked={settings.quranReminderEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, quranReminderEnabled: checked }))
@@ -616,6 +637,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("daily.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("daily.title")}
                 checked={settings.dailyContentEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, dailyContentEnabled: checked }))
@@ -656,6 +678,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("dua.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("dua.title")}
                 checked={settings.duaReminderEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, duaReminderEnabled: checked }))
@@ -725,6 +748,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("quiet.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("quiet.title")}
                 checked={settings.quietHoursEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, quietHoursEnabled: checked }))
@@ -741,6 +765,36 @@ const NotificationSettings: React.FC = () => {
             )}
           </div>
         </div>
+      </Card>
+
+      {/* ── Suhoor ── */}
+      <Card className="p-6 space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="font-semibold text-foreground">{tr("suhoor.title")}</h2>
+            <p className="text-sm text-muted-foreground">{tr("suhoor.desc")}</p>
+          </div>
+          <Switch
+            aria-label={tr("suhoor.title")}
+            checked={settings.suhoorEnabled}
+            onCheckedChange={(checked) => setSettings((prev) => ({ ...prev, suhoorEnabled: checked }))}
+          />
+        </div>
+        {settings.suhoorEnabled && (
+          <label className="flex items-center gap-3 text-sm">
+            {tr("suhoor.minutes")}
+            <select
+              value={settings.suhoorMinutes}
+              onChange={(e) => setSettings((prev) => ({ ...prev, suhoorMinutes: Number(e.target.value) }))}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {[20, 30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}
+            </select>
+          </label>
+        )}
+        {settings.suhoorEnabled && (!settings.prayerLocation.lat || !settings.prayerLocation.lng) && (
+          <p className="text-sm text-destructive">{tr("suhoor.needsLocation")}</p>
+        )}
       </Card>
 
       {/* ── Save button ── */}

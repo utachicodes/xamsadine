@@ -3,6 +3,7 @@ import { Sun, MoonStar, Trophy, Flame, Target, X, FlaskConical } from "lucide-re
 import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { RankDisplay } from "@/components/gamification/RankDisplay";
+import { RamadanCard } from "@/components/ramadan/RamadanCard";
 import { DailyGoals } from "@/components/gamification/DailyGoals";
 import { useProfileStats } from "@/data/profile";
 import { useMutation, useQuery } from "convex/react";
@@ -130,6 +131,8 @@ const Dashboard: React.FC = () => {
             </h1>
           </div>
         </header>
+
+        <RamadanCard />
 
         {/* At-a-glance stats (reference-inspired) */}
         <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 ${!isFree ? 'lg:grid-cols-3' : ''} flex-shrink-0`}>

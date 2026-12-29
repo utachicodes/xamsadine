@@ -47,6 +47,7 @@ export const AdminDashboard = () => {
   ];
 
   const actions = [
+    { label: { en: "Teaching portal", fr: "Portail d’enseignement" }, icon: Users, onClick: () => navigate("/admin/teaching") },
     { label: { en: "Configure AI Models", fr: "Configurer les modèles IA" }, icon: Settings, onClick: () => navigate("/admin/config") },
     { label: { en: "Manage Events", fr: "Gérer les événements" }, icon: Calendar, onClick: () => navigate("/admin/events") },
     { label: { en: "Manage Videos", fr: "Gérer les vidéos" }, icon: Video, onClick: () => navigate("/admin/videos") },

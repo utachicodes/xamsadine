@@ -458,7 +458,20 @@ const schema = defineSchema({
     calculationMethod: v.optional(v.string()),
     quietHoursEnabled: v.optional(v.boolean()),
     language: v.optional(v.string()),
+    suhoorEnabled: v.optional(v.boolean()),
+    suhoorMinutes: v.optional(v.number()),
   }).index("userId", ["userId"]),
+
+  // One row per person and Ramadan. A missed day carries no reason, on purpose.
+  ramadanProgress: defineTable({
+    userId: v.id("users"),
+    hijriYear: v.number(),
+    fasted: v.array(v.number()),
+    missed: v.array(v.number()),
+    juz: v.array(v.number()),
+    /** Days between the local first day and the Umm al-Qura calendar. */
+    startOffset: v.number(),
+  }).index("user_year", ["userId", "hijriYear"]),
 
   // ── Du'a & Azkar ────────────────────────────────────────────────────────
   duaCategories: defineTable({
@@ -523,6 +536,183 @@ const schema = defineSchema({
     .index("userId", ["userId"])
     .index("azkarId", ["azkarId"])
     .index("userId_date", ["userId", "date"]),
+
+  // ── Scholar teaching portal (docs/scholar-teaching-portal.md) ────────────
+  // All new tables; nothing existing changes.
+
+  // One row per account that applied to teach. Only "approved" can publish.
+  scholars: defineTable({
+    userId: v.id("users"),
+    status: v.union(v.literal("pending"), v.literal("approved"), v.literal("rejected"), v.literal("suspended")),
+    displayName: v.string(),
+    bio: v.string(),
+    qualifications: v.string(),
+    references: v.string(), // private: who can vouch for them
+    subjects: v.array(v.string()),
+    languages: v.array(v.string()),
+    city: v.string(),
+    phone: v.string(), // private
+    adultAttestedAt: v.number(),
+    appliedAt: v.number(),
+    updatedAt: v.number(),
+    reviewedBy: v.optional(v.id("users")),
+    reviewedAt: v.optional(v.number()),
+    reviewNote: v.optional(v.string()),
+  }).index("userId", ["userId"]),
+
+  // A "consultation" is a one-place course with a single session: bookings,
+  // payments, refunds and payouts are the same code for both kinds.
+  courses: defineTable({
+    scholarId: v.id("scholars"),
+    kind: v.union(v.literal("course"), v.literal("consultation")),
+    title: v.string(),
+    description: v.string(),
+    subject: v.string(),
+    language: v.string(),
+    priceXof: v.number(),
+    capacity: v.number(),
+    openToChildren: v.boolean(),
+    status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived"), v.literal("suspended")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("scholarId_kind", ["scholarId", "kind"])
+    .index("kind_status", ["kind", "status"]),
+
+  // Sessions run inside the app: see teaching/calls.ts.
+  liveSessions: defineTable({
+    courseId: v.id("courses"),
+    scholarId: v.id("scholars"),
+    kind: v.union(v.literal("course"), v.literal("consultation")),
+    title: v.string(),
+    startsAt: v.number(),
+    durationMinutes: v.number(),
+    cancelled: v.boolean(),
+  })
+    .index("courseId_startsAt", ["courseId", "startsAt"])
+    .index("scholarId_startsAt", ["scholarId", "startsAt"])
+    .index("kind_startsAt", ["kind", "startsAt"]),
+
+  // Created when the teacher first opens the call. mediaKey encrypts the audio
+  // and video; only teaching/calls.join hands it out. Kept out of liveSessions
+  // so that no other query can return it by accident.
+  callRooms: defineTable({
+    sessionId: v.id("liveSessions"),
+    roomName: v.string(),
+    mediaKey: v.string(),
+    startedAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
+    removed: v.array(v.id("enrolments")),
+  }).index("sessionId", ["sessionId"]),
+
+  enrolments: defineTable({
+    courseId: v.id("courses"),
+    scholarId: v.id("scholars"),
+    userId: v.id("users"), // the adult account: the learner, or the child's guardian
+    learnerKind: v.union(v.literal("self"), v.literal("child")),
+    learnerKey: v.string(),
+    childFirstName: v.optional(v.string()),
+    childBirthYear: v.optional(v.number()),
+    consentAt: v.number(), // adult self-attestation or guardian consent
+    bookingNote: v.optional(v.string()), // consultations: only the scholar reads it
+    status: v.union(
+      v.literal("awaiting_payment"),
+      v.literal("confirmed"),
+      v.literal("cancelled"),
+      v.literal("refunded"),
+    ),
+    holdUntil: v.number(),
+    // Snapshot of the agreement at enrolment time.
+    priceXof: v.number(),
+    feeBps: v.number(),
+    platformFeeXof: v.number(),
+    scholarNetXof: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    confirmedAt: v.optional(v.number()),
+  })
+    .index("courseId", ["courseId"])
+    .index("userId", ["userId"])
+    .index("userId_courseId", ["userId", "courseId"])
+    .index("scholarId_status", ["scholarId", "status"]),
+
+  coursePayments: defineTable({
+    enrolmentId: v.id("enrolments"),
+    courseId: v.id("courses"),
+    userId: v.id("users"),
+    provider: v.literal("manual_mobile_money"),
+    status: v.union(
+      v.literal("awaiting_submission"),
+      v.literal("submitted"),
+      v.literal("confirmed"),
+      v.literal("rejected"),
+      v.literal("refunded"),
+      v.literal("cancelled"),
+    ),
+    amountXof: v.number(),
+    operator: v.optional(v.union(v.literal("wave"), v.literal("orange_money"), v.literal("other"))),
+    reference: v.optional(v.string()),
+    referenceKey: v.optional(v.string()),
+    payerPhone: v.optional(v.string()),
+    createdAt: v.number(),
+    submittedAt: v.optional(v.number()),
+    decidedAt: v.optional(v.number()),
+    decidedBy: v.optional(v.id("users")),
+    decisionNote: v.optional(v.string()),
+  })
+    .index("enrolmentId", ["enrolmentId"])
+    .index("status", ["status"])
+    .index("referenceKey", ["referenceKey"]),
+
+  // Money the platform has sent on to scholars, recorded by an admin.
+  scholarPayouts: defineTable({
+    scholarId: v.id("scholars"),
+    amountXof: v.number(),
+    operator: v.union(v.literal("wave"), v.literal("orange_money"), v.literal("other")),
+    reference: v.string(),
+    recordedBy: v.id("users"),
+    createdAt: v.number(),
+  }).index("scholarId", ["scholarId"]),
+
+  // Single row (key "default"): platform fee and where learners send money.
+  teachingSettings: defineTable({
+    key: v.string(),
+    platformFeeBps: v.number(),
+    collectionAccounts: v.array(
+      v.object({
+        operator: v.union(v.literal("wave"), v.literal("orange_money"), v.literal("other")),
+        number: v.string(),
+        accountName: v.string(),
+      }),
+    ),
+    updatedBy: v.id("users"),
+    updatedAt: v.number(),
+  }).index("key", ["key"]),
+
+  // Append-only: no function updates or deletes rows.
+  teachingAudit: defineTable({
+    actorUserId: v.id("users"),
+    action: v.string(),
+    targetType: v.string(),
+    targetId: v.string(),
+    detail: v.string(),
+    at: v.number(),
+  }),
+
+  teachingReports: defineTable({
+    reporterUserId: v.id("users"),
+    targetType: v.union(v.literal("course"), v.literal("scholar")),
+    targetId: v.string(),
+    reason: v.string(),
+    details: v.string(),
+    status: v.union(v.literal("open"), v.literal("resolved"), v.literal("dismissed")),
+    createdAt: v.number(),
+    handledBy: v.optional(v.id("users")),
+    handledAt: v.optional(v.number()),
+    resolution: v.optional(v.string()),
+  })
+    .index("status", ["status"])
+    .index("reporter_target", ["reporterUserId", "targetId"]),
 });
 
 export default schema;

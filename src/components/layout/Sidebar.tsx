@@ -5,7 +5,7 @@ import {
   MessageSquare,
   Calendar,
   CalendarDays,
-  Clock,
+  Clock, Moon,
   Calculator,
   BookOpenText,
   LogOut,
@@ -18,6 +18,9 @@ import {
   Heart,
   HandHeart,
   Compass,
+  Video,
+  Presentation,
+  MessagesSquare,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
@@ -59,11 +62,15 @@ const ALL_SECTIONS: NavSection[] = [
       { icon: BookOpen, label: { en: 'Library', fr: 'Bibliothèque', ar: 'المكتبة' }, path: '/library' },
       { icon: Calendar, label: { en: 'Events', fr: 'Événements', ar: 'الفعاليات' }, path: '/events' },
       { icon: GraduationCap, label: { en: 'Classes', fr: 'Cours', ar: 'الحصص' }, path: '/classes' },
+      { icon: Video, label: { en: 'Live courses', fr: 'Cours en direct' }, path: '/live-courses' },
+      { icon: MessagesSquare, label: { en: 'Consultations', fr: 'Consultations', ar: 'استشارات' }, path: '/consultations' },
+      { icon: Presentation, label: { en: 'Teach', fr: 'Enseigner' }, path: '/teach' },
     ],
   },
   {
     label: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' },
     items: [
+      { icon: Moon, label: { en: 'Ramadan', fr: 'Ramadan', ar: 'رمضان' }, path: '/ramadan' },
       { icon: Clock, label: { en: 'Prayer Times', fr: 'Horaires de prière', ar: 'مواقيت الصلاة' }, path: '/prayer-times', tourId: 'nav-prayer' },
       { icon: Compass, label: { en: 'Qibla', fr: 'Qibla', ar: 'القبلة' }, path: '/qibla' },
       { icon: CalendarDays, label: { en: 'Calendar', fr: 'Calendrier', ar: 'التقويم' }, path: '/calendar' },

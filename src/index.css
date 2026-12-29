@@ -375,6 +375,39 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Phones and tablets. Shared here so that every page gets it.
+   - Targets are at least 44px (Fitts's Law).
+   - Fields use 16px text: iOS zooms the page into anything smaller.
+   Mark a control that sits inside a sentence with data-inline to opt out.
+   --------------------------------------------------------------------------- */
+@media (pointer: coarse) {
+  button:not([role='switch'], [role='checkbox'], [role='radio'], [data-inline]),
+  [role='tab'],
+  select,
+  input:not([type='checkbox'], [type='radio'], [type='range']) {
+    min-height: 44px;
+  }
+  button:not([role='switch'], [role='checkbox'], [role='radio'], [data-inline]):has(> svg:only-child) {
+    min-width: 44px;
+  }
+  select,
+  textarea,
+  input:not([type='checkbox'], [type='radio'], [type='range']) {
+    font-size: 16px !important;
+  }
+  /* A switch keeps its shape; only the area that reacts grows. */
+  [role='switch'] { position: relative; }
+  [role='switch']::after { content: ''; position: absolute; inset: -12px -4px; }
+  /* On inline text links, padding widens the target without moving the text. */
+  a.underline, footer a { padding-block: 14px; }
+}
+@media (max-width: 767px) {
+  .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: 12px; }
+  /* Room for the bottom navigation and the phone's home bar. */
+  .pb-bottom-nav { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px)); }
+}
+
 /* Respect user's reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

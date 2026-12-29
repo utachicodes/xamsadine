@@ -212,7 +212,7 @@ export function JournalEditor({
               placeholder={tr({ en: 'Add tag…', fr: 'Ajouter une étiquette…', ar: 'أضف وسمًا…' })}
               className="flex-1 px-3 py-2 rounded-xl border border-border bg-background text-foreground text-base focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-all placeholder:text-muted-foreground/50"
             />
-            <button onClick={addTag} className="px-3 py-2 rounded-xl bg-muted/40 border border-border text-muted-foreground hover:text-foreground transition-colors">
+            <button onClick={addTag} aria-label={tr({ en: 'Add tag', fr: 'Ajouter une étiquette', ar: 'إضافة وسم' })} className="px-3 py-2 rounded-xl bg-muted/40 border border-border text-muted-foreground hover:text-foreground transition-colors">
               <Tag className="w-4 h-4" />
             </button>
           </div>

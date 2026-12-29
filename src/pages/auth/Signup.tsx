@@ -35,7 +35,7 @@ const Signup = () => {
 
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-400 hover:text-stone-700 transition-colors mb-10"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone-400 hover:text-stone-700 transition-colors mb-6"
         >
           <ChevronLeft className="w-4 h-4" /> {tr({ en: 'Home', fr: 'Accueil', ar: 'الرئيسية' })}
         </Link>

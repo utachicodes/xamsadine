@@ -48,7 +48,7 @@ const Navbar = () => {
                 : window.location.pathname;
               navigate(rest === '/' ? `/${next}` : `/${next}${rest}`);
             }}
-            className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-colors"
+            className="min-w-11 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground hover:text-primary transition-colors"
           >
             {language === 'en' ? 'FR' : language === 'fr' ? 'AR' : language === 'ar' ? 'WO' : 'EN'}
           </button>

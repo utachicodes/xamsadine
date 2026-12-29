@@ -1,3 +1,4 @@
+import { getRamadanRange } from "./lib/ramadan";
 import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { getCurrentUser, getCurrentUserOrThrow } from "./authz";
@@ -12,34 +13,6 @@ function startOfDay(ts: number): number {
 }
 
 // ── Ramadan Calendar ──────────────────────────────────────────────────────────
-// Approximate Ramadan start dates (Gregorian) per year. Based on global crescent
-// moon sightings. Extend this table when new years are confirmed.
-const RAMADAN_STARTS: Record<number, [number, number]> = {
-  // [month (1-12), day]
-  2019: [5,  5],
-  2020: [4, 24],
-  2021: [4, 13],
-  2022: [4,  2],
-  2023: [3, 23],
-  2024: [3, 11],
-  2025: [3,  1],
-  2026: [2, 18],
-  2027: [2,  8],
-  2028: [1, 28],
-  2029: [1, 17],
-  2030: [1,  6],
-};
-const RAMADAN_DAYS = 29; // use 29 as minimum; some years are 30 — safe to use 30
-
-function getRamadanRange(year: number): { start: number; end: number } | null {
-  const entry = RAMADAN_STARTS[year];
-  if (!entry) return null;
-  const [month, day] = entry;
-  const start = Date.UTC(year, month - 1, day);
-  const end = start + (RAMADAN_DAYS + 1) * 86_400_000; // +1 day safety buffer for 30-day months
-  return { start, end };
-}
-
 /** Returns all Ramadan day timestamps that fall within [cycleStart, cycleEnd]. */
 function ramadanDaysInRange(
   cycleStart: number,

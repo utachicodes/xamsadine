@@ -1538,7 +1538,7 @@ The Prophet (ﷺ) said: "If the son of Adam had a valley full of gold, he would 
 
 export const seed = action({
   handler: async (ctx) => {
-    await requireAdmin(ctx as any);
+    await requireAdmin(ctx);
 
     let inserted = 0;
     let errors = 0;
@@ -1552,7 +1552,7 @@ export const seed = action({
           category: doc.category,
         });
         inserted++;
-      } catch (e) {
+      } catch {
         errors++;
       }
     }
@@ -1568,8 +1568,8 @@ export const upsertDoc = internalAction({
     source: v.string(),
     category: v.string(),
   },
-  handler: async (ctx, args: any) => {
-    await requireAdmin(ctx as any);
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
 
     const docId = await ctx.runMutation(internal.ragInternal.insertDocument, {
       title: args.title,
@@ -1580,7 +1580,7 @@ export const upsertDoc = internalAction({
     });
 
     const chunkSize = 500;
-    const chunks = [];
+    const chunks: { content: string; category: string }[] = [];
     for (let i = 0; i < args.content.length; i += chunkSize) {
       chunks.push({
         content: args.content.substring(i, i + chunkSize),

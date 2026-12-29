@@ -1,6 +1,10 @@
 import { convexAuth } from "@convex-dev/auth/server";
 import { ConvexCredentials } from "@convex-dev/auth/providers/ConvexCredentials";
+import { ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
+
+/** New accounts only: existing shorter passwords keep working. */
+const MIN_PASSWORD_LENGTH = 8;
 
 const SESSION_TOTAL_DURATION_MS = 1000 * 60 * 60 * 24 * 7;
 const SESSION_INACTIVE_DURATION_MS = 1000 * 60 * 60 * 24 * 7;
@@ -21,12 +25,24 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       const existingUser = await ctx.runQuery(internal.users.checkEmailExists, { email });
 
       if (existingUser) {
+        // Counted in its own transaction: a wrong password throws below, and a
+        // throw rolls back everything written in the same mutation.
+        const allowed = await ctx.runMutation(internal.users.takeLoginAttempt, { email });
+        if (!allowed) {
+          throw new ConvexError("Too many sign-in attempts. Please try again in a few minutes.");
+        }
+
         // Existing user — verify password
         const userId = await ctx.runMutation(internal.users.verifyUserPassword, {
           email,
           password,
         });
+        await ctx.runMutation(internal.users.clearLoginAttempts, { email });
         return { userId };
+      }
+
+      if (password.length < MIN_PASSWORD_LENGTH) {
+        throw new ConvexError(`Please choose a password of at least ${MIN_PASSWORD_LENGTH} characters.`);
       }
 
       // New user — create account

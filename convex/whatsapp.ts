@@ -1,6 +1,7 @@
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { rateLimiter } from "./rateLimiter";
+import { timingSafeEqual } from "./lib/timingSafeEqual";
 
 // WhatsApp (Twilio) webhook (#92): retrieval-only answers from the same
 // grounded corpus as web chat — no LLM generation here, so cost and
@@ -26,7 +27,6 @@ async function verifyTwilioSignature(
   params: Record<string, string>,
   signature: string | null,
 ): Promise<boolean> {
-  if (!signature) return false;
   const data = url + Object.keys(params).sort().map((k) => k + params[k]).join("");
   const key = await crypto.subtle.importKey(
     "raw",
@@ -37,7 +37,7 @@ async function verifyTwilioSignature(
   );
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
   const mine = btoa(String.fromCharCode(...new Uint8Array(sig)));
-  return mine === signature;
+  return timingSafeEqual(signature ?? "", mine);
 }
 
 function escapeXml(s: string): string {
@@ -62,11 +62,8 @@ export const whatsappHttpAction = httpAction(async (ctx, req) => {
     return twiml("XamSaDine on WhatsApp is not configured yet.", 503);
   }
 
-  const form = await req.formData();
-  const params: Record<string, string> = {};
-  for (const [k, v] of form.entries()) {
-    if (typeof v === "string") params[k] = v;
-  }
+  // Twilio posts application/x-www-form-urlencoded.
+  const params = Object.fromEntries(new URLSearchParams(await req.text()));
 
   const valid = await verifyTwilioSignature(
     authToken,
@@ -101,7 +98,7 @@ export const whatsappHttpAction = httpAction(async (ctx, req) => {
     );
   }
 
-  const results: any[] = await ctx.runAction(internal.rag.searchInternal, {
+  const results = await ctx.runAction(internal.rag.searchInternal, {
     query: bodyText,
     topK: 3,
   });
@@ -115,7 +112,7 @@ export const whatsappHttpAction = httpAction(async (ctx, req) => {
   }
 
   const parts = results.map((r, i) => {
-    const label = r.source ?? r.category ?? "Source";
+    const label = r.category || "Source";
     const excerpt = String(r.content ?? "").replace(/\s+/g, " ").trim().slice(0, 450);
     return `[${i + 1}] ${label}: ${excerpt}`;
   });

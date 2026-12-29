@@ -166,15 +166,15 @@ const AuthForm: React.FC<AuthFormProps> = ({ mode, onSuccess }) => {
           value={password}
           onChange={(e) => { setPassword(e.target.value); setError(''); }}
           placeholder={tr({ en: 'Your password', fr: 'Votre mot de passe', ar: 'كلمة المرور' })}
-          className={inputClass + ' pr-10'}
+          className={inputClass + ' pr-12'}
           autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
           required
         />
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
-          tabIndex={-1}
+          aria-label={showPassword ? tr({ en: 'Hide password', fr: 'Masquer le mot de passe', ar: 'إخفاء كلمة المرور' }) : tr({ en: 'Show password', fr: 'Afficher le mot de passe', ar: 'إظهار كلمة المرور' })}
+          className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-stone-400 hover:text-stone-600 transition-colors"
         >
           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </button>
