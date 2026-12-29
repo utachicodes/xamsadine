@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { LS_METHOD_KEY } from "@/pages/tools/prayer/prayerHelpers";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { logger } from "@/lib/logger";
@@ -252,6 +253,8 @@ const NotificationSettings: React.FC = () => {
         latitude:           lat,
         longitude:          lng,
         timezone:           settings.prayerLocation.timezone || undefined,
+        // Same method as the Prayer Times page, so both show the same times.
+        calculationMethod:  localStorage.getItem(LS_METHOD_KEY) ?? undefined,
         quranEnabled:       settings.quranReminderEnabled,
         quranTime:          settings.quranReminderTime,
         dailyContentEnabled: settings.dailyContentEnabled,

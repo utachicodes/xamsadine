@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { computeNisab, GOLD_NISAB_GRAMS, SILVER_NISAB_GRAMS } from '../../convex/nisab';
-import { computePrayerTimesForChat, aladhanMethodToAdhan } from '../../convex/prayerInline';
+import { aladhanMethodToAdhan } from '../../convex/lib/prayerSchedule';
+import { computePrayerTimesForChat } from '../../convex/prayerInline';
 import { formatNisabReply, formatPrayerTimesReply } from '../../convex/tools';
 
 describe('computeNisab (#81)', () => {
@@ -29,7 +30,7 @@ describe('computePrayerTimesForChat (#81)', () => {
   const times = computePrayerTimesForChat({
     lat: 14.4228, // Dakar
     lng: -16.9646,
-    method: 2, // Muslim World League
+    method: 3, // Muslim World League
     timezone: 'Africa/Dakar',
     date: new Date('2026-12-11T12:00:00Z'),
   });
