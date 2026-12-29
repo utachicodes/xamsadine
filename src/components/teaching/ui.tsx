@@ -70,10 +70,10 @@ export function NativeSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 export function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
-    <label className="flex items-start gap-3 text-sm text-foreground">
+    <label className="flex items-center gap-3 py-1 [@media(pointer:coarse)]:min-h-11 text-sm text-foreground">
       <input
         type="checkbox"
-        className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+        className="h-5 w-5 shrink-0 accent-primary"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />

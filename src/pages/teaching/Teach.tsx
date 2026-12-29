@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import type { FunctionReturnType } from 'convex/server';
 import { api } from '../../../convex/_generated/api';
@@ -99,7 +99,7 @@ function ProfileForm({ me }: { me: Me }) {
   return (
     <Section title={me ? tr({ en: 'My profile', fr: 'Mon profil' }) : tr({ en: 'Application', fr: 'Candidature' })}>
       <form
-        className="space-y-4"
+        className="space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
           void submit(() => save({ ...form, subjects, languages, isAdult }), {
@@ -108,6 +108,7 @@ function ProfileForm({ me }: { me: Me }) {
           });
         }}
       >
+        <Group title={tr({ en: '1. Your public profile', fr: '1. Votre profil public' })}>
         <Field label={tr({ en: 'Name shown to learners', fr: 'Nom affiché aux apprenants' })} hint={lockedHint}>
           <Input required minLength={3} maxLength={80} disabled={locked} value={form.displayName} onChange={set('displayName')} />
         </Field>
@@ -117,15 +118,11 @@ function ProfileForm({ me }: { me: Me }) {
         <Field label={tr({ en: 'About you', fr: 'Présentation' })} hint={tr({ en: 'Public. At least 20 characters.', fr: 'Public. Au moins 20 caractères.' })}>
           <Textarea required minLength={20} maxLength={1500} value={form.bio} onChange={set('bio')} />
         </Field>
-        <Field label={tr({ en: 'People who can vouch for you', fr: 'Personnes pouvant se porter garantes' })} hint={tr({ en: 'Private. Name and how to reach them, with their agreement.', fr: 'Privé. Nom et moyen de les joindre, avec leur accord.' })}>
-          <Textarea required minLength={5} maxLength={1000} value={form.references} onChange={set('references')} />
-        </Field>
         <Field label={tr({ en: 'City', fr: 'Ville' })}>
           <Input required minLength={2} maxLength={80} value={form.city} onChange={set('city')} />
         </Field>
-        <Field label={tr({ en: 'Phone (private, used for payouts)', fr: 'Téléphone (privé, pour les versements)' })}>
-          <Input required type="tel" value={form.phone} onChange={set('phone')} />
-        </Field>
+        </Group>
+        <Group title={tr({ en: '2. What you teach', fr: '2. Ce que vous enseignez' })}>
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">{tr({ en: 'Subjects', fr: 'Matières' })}</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -146,11 +143,29 @@ function ProfileForm({ me }: { me: Me }) {
             ))}
           </div>
         </fieldset>
+        </Group>
+        <Group title={tr({ en: '3. Private, for the team only', fr: '3. Privé, réservé à l’équipe' })}>
+        <Field label={tr({ en: 'People who can vouch for you', fr: 'Personnes pouvant se porter garantes' })} hint={tr({ en: 'Private. Name and how to reach them, with their agreement.', fr: 'Privé. Nom et moyen de les joindre, avec leur accord.' })}>
+          <Textarea required minLength={5} maxLength={1000} value={form.references} onChange={set('references')} />
+        </Field>
+        <Field label={tr({ en: 'Phone (private, used for payouts)', fr: 'Téléphone (privé, pour les versements)' })}>
+          <Input required type="tel" value={form.phone} onChange={set('phone')} />
+        </Field>
         <Check checked={isAdult} onChange={setIsAdult}>{tr({ en: 'I am 18 or older.', fr: 'J’ai 18 ans ou plus.' })}</Check>
+        </Group>
         <Button type="submit" className="w-full" disabled={busy || !isAdult || !subjects.length || !languages.length}>
           {me ? tr({ en: 'Save', fr: 'Enregistrer' }) : tr({ en: 'Send my application', fr: 'Envoyer ma candidature' })}
         </Button>
       </form>
     </Section>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 border-t border-border pt-4 first:border-0 first:pt-0">
+      <h3 className="font-semibold">{title}</h3>
+      {children}
+    </section>
   );
 }

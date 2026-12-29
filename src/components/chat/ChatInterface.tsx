@@ -162,7 +162,8 @@ const CitedMarkdown = ({
             type="button"
             title={src.label}
             onClick={() => onOpen(src)}
-            className="mx-0.5 inline-flex -translate-y-1 items-center rounded-full bg-primary/15 px-1.5 py-px text-[10px] font-semibold text-primary transition-colors hover:bg-primary/30"
+            data-inline
+            className="relative after:absolute after:-inset-2 mx-0.5 inline-flex -translate-y-1 items-center rounded-full bg-primary/15 px-1.5 py-px text-[10px] font-semibold text-primary transition-colors hover:bg-primary/30"
           >
             {src.n}
           </button>
@@ -204,7 +205,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
   // Prefill from the landing hero (?q=...) so a visitor's first question survives the login wall.
   const [input, setInput] = useState(() => searchParams.get('q') ?? '');
   const [isLoading, setIsLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(() => !guest);
+  const [sidebarOpen, setSidebarOpen] = useState(() => !guest && window.innerWidth >= 768);
   const [guestAnswers, setGuestAnswers] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -260,7 +261,11 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
     }
   }, [serverMessages]);
 
+  // On phones the history covers the chat, so it closes once a choice is made.
+  const closeHistoryOnPhone = () => { if (window.innerWidth < 768) setSidebarOpen(false); };
+
   const handleNewConversation = useCallback(async () => {
+    closeHistoryOnPhone();
     setActiveConversationId(null);
     setMessages([]);
     inputRef.current?.focus();
@@ -268,9 +273,11 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
 
   const handleSelectConversation = useCallback((id: Id<'conversations'>) => {
     setActiveConversationId(id);
+    closeHistoryOnPhone();
   }, []);
 
   const handleDeleteConversation = useCallback(async (id: Id<'conversations'>) => {
+    if (!window.confirm(tr({ en: 'Delete this conversation? This cannot be undone.', fr: 'Supprimer cette conversation ? C’est définitif.', ar: 'حذف هذه المحادثة؟ لا يمكن التراجع.' }))) return;
     await deleteConversation({ conversationId: id });
     if (activeConversationId === id) {
       setActiveConversationId(null);
@@ -454,9 +461,17 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
   };
 
   return (
-    <div className="flex h-full">
+    <div className="relative flex h-full">
       {sidebarOpen && (
-        <div className="w-72 border-r border-border/60 bg-muted/20 flex flex-col flex-shrink-0">
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(false)}
+          aria-label={tr({ en: 'Close history', fr: 'Fermer l’historique', ar: 'إغلاق السجل' })}
+          className="absolute inset-0 z-10 bg-foreground/20 md:hidden"
+        />
+      )}
+      {sidebarOpen && (
+        <div className="absolute inset-y-0 left-0 z-20 w-72 max-w-[85%] bg-background shadow-xl md:static md:max-w-none md:bg-muted/20 md:shadow-none border-r border-border/60 flex flex-col flex-shrink-0">
           <div className="p-3 border-b border-border/60">
             <Button variant="outline" size="sm" className="w-full" onClick={handleNewConversation}>
               <Plus className="h-4 w-4 mr-2" />
@@ -482,7 +497,8 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                 <MessageSquare className="h-4 w-4 flex-shrink-0" />
                 <span className="truncate flex-1">{conv.title}</span>
                 <button
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 hover:text-destructive"
+                  aria-label={tr({ en: `Delete ${conv.title}`, fr: `Supprimer ${conv.title}`, ar: `حذف ${conv.title}` })}
+                  className="flex items-center justify-center md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-0.5 hover:text-destructive"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleDeleteConversation(conv._id);
@@ -497,17 +513,19 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="flex items-center justify-between px-4 py-2 border-b border-border/60">
+        <div className="flex items-center justify-between gap-1 px-2 md:px-4 py-2 border-b border-border/60">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSidebarOpen(!sidebarOpen)}
+              aria-label={tr({ en: 'Conversation history', fr: 'Historique des conversations', ar: 'سجل المحادثات' })}
+              aria-expanded={sidebarOpen}
               className="h-8 w-8 p-0"
             >
               {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeft className="h-4 w-4" />}
             </Button>
-            <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
                 <img src="/logofinal.png" alt="Logo" className="w-4 h-4 object-contain" />
               </div>
@@ -518,6 +536,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
             type="button"
             onClick={toggleIncognito}
             aria-pressed={incognito}
+            aria-label={tr({ en: 'Incognito', fr: 'Navigation privée', ar: 'التصفح الخفي' })}
             title={tr({ en: 'Incognito — this chat won’t appear in history', fr: 'Navigation privée — cette discussion ne sera pas enregistrée', ar: 'وضع التصفح الخفي — لن تظهر هذه المحادثة في السجل' })}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors ${incognito ? 'border-primary/60 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
           >
@@ -527,7 +546,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
             value={madhab}
             onChange={(e) => changeMadhab(e.target.value as Madhab)}
             aria-label={tr({ en: 'Madhab (school of fiqh)', fr: 'Madhab (école de fiqh)', ar: 'المذهب (مدرسة الفقه)' })}
-            className="h-8 rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:border-primary/50"
+            className="h-8 min-w-0 flex-1 sm:flex-none rounded-md border border-border bg-background px-2 text-xs text-foreground focus:outline-none focus:border-primary/50"
           >
             {MADHAB_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -548,8 +567,8 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                 })}
                 className="text-muted-foreground hover:text-foreground text-xs"
               >
-                <Share2 className="h-3.5 w-3.5 mr-1.5" />
-                {tr({ en: 'Share', fr: 'Partager', ar: 'مشاركة' })}
+                <Share2 className="h-3.5 w-3.5 sm:mr-1.5" />
+                <span className="sr-only sm:not-sr-only">{tr({ en: 'Share', fr: 'Partager', ar: 'مشاركة' })}</span>
               </Button>
               {conversations?.find((c) => c._id === activeConversationId)?.sharedToken && (
                 <Button
@@ -557,6 +576,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                   size="sm"
                   onClick={handleRevokeShare}
                   title={tr({ en: 'Revoke share link', fr: 'Révoquer le lien de partage', ar: 'إلغاء رابط المشاركة' })}
+                  aria-label={tr({ en: 'Revoke share link', fr: 'Révoquer le lien de partage', ar: 'إلغاء رابط المشاركة' })}
                   className="text-muted-foreground hover:text-destructive text-xs"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -566,7 +586,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                 variant="ghost"
                 size="sm"
                 onClick={() => handleDeleteConversation(activeConversationId)}
-                className="text-muted-foreground hover:text-destructive text-xs"
+                className="hidden sm:inline-flex text-muted-foreground hover:text-destructive text-xs"
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1.5" />
                 {tr({ en: 'Delete', fr: 'Supprimer', ar: 'حذف' })}
@@ -587,8 +607,8 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
         <div className="flex-1 overflow-y-auto custom-scrollbar">
           <div className="max-w-3xl mx-auto w-full px-4">
             {messages.length === 0 ? (
-              <div className="flex flex-col items-center justify-center min-h-[60vh]">
-                <div className="w-16 h-16 mb-6">
+              <div className="flex flex-col items-center justify-center min-h-full py-6 md:min-h-[60vh]">
+                <div className="hidden sm:block w-16 h-16 mb-6">
                   <img src="/logofinal.png" alt="Logo" className="w-full h-full object-contain" />
                 </div>
                 <h1 className="text-2xl font-semibold text-foreground mb-2">
@@ -631,7 +651,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                     key={message.id}
                     className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
-                    <div className={`flex gap-3 max-w-[80%] ${message.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
+                    <div className={`flex gap-2 md:gap-3 max-w-[95%] md:max-w-[80%] min-w-0 ${message.role === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
                       {message.role === 'assistant' && (
                         <div className="flex-shrink-0 mt-1">
                           <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
@@ -785,8 +805,8 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
         />
 
         <div className="border-t border-border/60 bg-background">
-          <div className="max-w-3xl mx-auto w-full px-4 py-4">
-            <div className={`mb-3 flex items-center justify-between rounded-xl border px-4 py-2 text-xs font-medium ${
+          <div className="max-w-3xl mx-auto w-full px-3 py-2 md:px-4 md:py-4">
+            <div className={`mb-2 md:mb-3 flex items-center justify-between rounded-xl border px-3 py-1.5 md:px-4 md:py-2 text-xs font-medium ${
               canAskCouncil ? 'border-border bg-muted/50 text-muted-foreground' : 'border-amber-200 bg-amber-50 text-amber-800'
             }`}>
               <span>
@@ -822,7 +842,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
               </div>
             )}
 
-            <p className="mb-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+            <p className="mb-2 md:mb-3 text-center text-[11px] leading-snug text-muted-foreground">
               {tr({
                 en: 'The Council can make mistakes — verify important rulings with a qualified scholar before acting on them.',
                 fr: 'Le Conseil peut se tromper — vérifiez les avis importants auprès d’un savant qualifié avant de les appliquer.', ar: 'قد يخطئ المجلس — تحقق من الفتاوى المهمة مع عالمٍ مؤهل قبل العمل بها.',
@@ -830,7 +850,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
             </p>
 
             <form onSubmit={handleSubmit} className="relative">
-              <div className={`flex items-end gap-2 rounded-2xl border bg-muted/30 px-4 py-3 transition-colors ${
+              <div className={`flex items-end gap-2 rounded-2xl border bg-muted/30 px-3 py-2 md:px-4 md:py-3 transition-colors ${
                 isLoading ? 'opacity-60' : 'focus-within:border-primary/50'
               }`}>
                 <textarea
@@ -840,7 +860,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                   placeholder={tr({ en: 'Ask a question...', fr: 'Posez une question...', ar: 'اطرح سؤالاً...' })}
                   rows={1}
                   aria-label={tr({ en: 'Ask a question', fr: 'Posez une question', ar: 'اطرح سؤالاً' })}
-                  className="flex-1 bg-transparent border-0 focus:ring-0 resize-none py-1 text-base text-foreground placeholder:text-muted-foreground min-h-[24px] max-h-[200px] outline-none"
+                  className="flex-1 bg-transparent border-0 focus:ring-0 resize-none py-2.5 md:py-1 text-base text-foreground placeholder:text-muted-foreground min-h-[24px] max-h-[200px] outline-none"
                   disabled={isLoading}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -853,7 +873,7 @@ export const ChatInterface = ({ guest = false }: { guest?: boolean }) => {
                   type="submit"
                   disabled={isLoading || !input.trim()}
                   aria-label={tr({ en: 'Send', fr: 'Envoyer', ar: 'إرسال' })}
-                  className="h-9 w-9 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-30 transition-all flex items-center justify-center flex-shrink-0 text-primary-foreground"
+                  className="h-9 w-9 min-w-11 md:min-w-0 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-30 transition-all flex items-center justify-center flex-shrink-0 text-primary-foreground"
                 >
                   {isLoading ? (
                     <div className="h-4 w-4 border-2 border-current border-t-transparent rounded-full animate-spin" />

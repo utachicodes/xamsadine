@@ -23,9 +23,9 @@ export default function Catalog() {
           fr: 'Apprenez en ligne avec des enseignants examinés par l’équipe XamSaDine.',
         })}
       />
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm underline">
-        <Link to="/my-courses">{tr({ en: 'My courses', fr: 'Mes cours' })}</Link>
-        <Link to="/teach">{tr({ en: 'I want to teach', fr: 'Je veux enseigner' })}</Link>
+      <div className="flex flex-wrap gap-x-4 text-sm">
+        <Link to="/my-courses" className="underline">{tr({ en: 'My courses', fr: 'Mes cours' })}</Link>
+        <Link to="/teach" className="underline">{tr({ en: 'I want to teach', fr: 'Je veux enseigner' })}</Link>
       </div>
       <NativeSelect
         aria-label={tr({ en: 'Subject', fr: 'Matière' })}

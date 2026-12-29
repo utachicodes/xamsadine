@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
+import { Button } from '@/components/ui/button';
 import { useFormat, useText } from '@/components/teaching/labels';
 import { Loading, Page, Status } from '@/components/teaching/ui';
 
@@ -12,10 +13,10 @@ export default function MyCourses() {
   return (
     <Page>
       <h1 className="text-2xl font-bold text-foreground">{tr({ en: 'My courses and consultations', fr: 'Mes cours et consultations' })}</h1>
-      <p className="flex gap-4 text-sm">
-        <Link to="/live-courses" className="underline">{tr({ en: 'Find a course', fr: 'Trouver un cours' })}</Link>
-        <Link to="/consultations" className="underline">{tr({ en: 'Book a consultation', fr: 'Réserver une consultation' })}</Link>
-      </p>
+      <div className="grid gap-2 sm:flex">
+        <Button asChild><Link to="/live-courses">{tr({ en: 'Find a course', fr: 'Trouver un cours' })}</Link></Button>
+        <Button asChild variant="outline"><Link to="/consultations">{tr({ en: 'Book a consultation', fr: 'Réserver une consultation' })}</Link></Button>
+      </div>
       {!mine ? (
         <Loading />
       ) : mine.length === 0 ? (

@@ -1,6 +1,12 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Moon,
+import {
+  Calculator,
+  Clock,
+  Compass,
+  Heart,
+  Languages,
+  Moon,
   Menu,
   Search,
   Sparkles,
@@ -41,6 +47,9 @@ interface RouteMeta {
   title: Label;
   section: Label;
   keywords?: string;
+  /** Title only: not offered in search. */
+  hidden?: boolean;
+  femaleOnly?: boolean;
 }
 
 // Single source of route titles for the breadcrumb + quick-search.
@@ -53,6 +62,15 @@ const ROUTE_META: Record<string, RouteMeta> = {
   '/events': { icon: Calendar, title: { en: 'Events', fr: 'Événements', ar: 'الفعاليات' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'meetups circles' },
   '/classes': { icon: GraduationCap, title: { en: 'Classes', fr: 'Cours', ar: 'الحصص' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'courses learn cours' },
   '/live-courses': { icon: Video, title: { en: 'Live courses', fr: 'Cours en direct' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'scholar teacher enrol oustaz' },
+  '/quran': { icon: BookOpenText, title: { en: 'Quran', fr: 'Coran', ar: 'القرآن' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'surah sourate juz ayah verset' },
+  '/prayer-times': { icon: Clock, title: { en: 'Prayer Times', fr: 'Horaires de prière', ar: 'مواقيت الصلاة' }, section: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' }, keywords: 'salat adhan fajr maghrib heures' },
+  '/qibla': { icon: Compass, title: { en: 'Qibla', fr: 'Qibla', ar: 'القبلة' }, section: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' }, keywords: 'direction kaaba boussole' },
+  '/calendar': { icon: Calendar, title: { en: 'Calendar', fr: 'Calendrier', ar: 'التقويم' }, section: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' }, keywords: 'hijri date' },
+  '/zakat': { icon: Calculator, title: { en: 'Zakat', fr: 'Zakât', ar: 'الزكاة' }, section: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' }, keywords: 'nisab calcul' },
+  '/journal': { icon: BookMarked, title: { en: 'Journal', fr: 'Journal', ar: 'اليوميات' }, section: { en: 'Wellness', fr: 'Bien-être', ar: 'العافية' }, keywords: 'mood notes humeur' },
+  '/period-tracker': { icon: Heart, title: { en: 'Cycle Tracker', fr: 'Suivi du cycle', ar: 'تتبّع الدورة' }, section: { en: 'Wellness', fr: 'Bien-être', ar: 'العافية' }, femaleOnly: true },
+  '/call': { icon: Video, title: { en: 'Call', fr: 'Appel' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, hidden: true },
+  '/help': { icon: HelpCircle, title: { en: 'Help', fr: 'Aide', ar: 'مساعدة' }, section: { en: 'Account', fr: 'Compte', ar: 'الحساب' } },
   '/ramadan': { icon: Moon, title: { en: 'Ramadan', fr: 'Ramadan', ar: 'رمضان' }, section: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' }, keywords: 'fasting jeûne iftar suhoor souhour ftour eid aïd korité' },
   '/consultations': { icon: Users, title: { en: 'Consultations', fr: 'Consultations' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'scholar sheikh cheikh oustaz imam call appel rendez-vous booking' },
   '/my-courses': { icon: GraduationCap, title: { en: 'My courses', fr: 'Mes cours' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'enrolment inscriptions' },
@@ -74,7 +92,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
 };
 
 // Routes offered in quick-search (only the user-reachable, titled ones).
-const SEARCHABLE: [string, RouteMeta][] = Object.entries(ROUTE_META).filter(([p]) => !p.startsWith('/admin/') && p !== '/language');
+const SEARCHABLE: [string, RouteMeta][] = Object.entries(ROUTE_META).filter(([p, m]) => !p.startsWith('/admin/') && p !== '/language' && !m.hidden);
 
 interface DashboardTopbarProps {
   onOpenMobileSidebar: () => void;
@@ -103,7 +121,7 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
   const results = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [] as typeof SEARCHABLE;
-    return SEARCHABLE.filter(([path, m]) =>
+    return SEARCHABLE.filter(([, m]) => !m.femaleOnly || profile?.gender === 'female').filter(([path, m]) =>
       tr(m.title).toLowerCase().includes(q) ||
       path.toLowerCase().includes(q) ||
       (m.keywords ?? '').toLowerCase().includes(q),
@@ -156,13 +174,13 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
   const displayName = profile?.full_name || user?.displayName || (user?.email ? user.email.split('@')[0] : 'User');
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-3 min-h-[4rem] pt-safe px-4 md:px-6 border-b border-border bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 flex items-center gap-1 md:gap-3 min-h-[4rem] pt-safe px-4 md:px-6 border-b border-border bg-background/80 backdrop-blur-xl">
       {/* Mobile menu */}
       <button
         type="button"
         onClick={onOpenMobileSidebar}
         aria-label={tr({ en: 'Open menu', fr: 'Ouvrir le menu', ar: 'فتح القائمة' })}
-        className="md:hidden flex items-center justify-center w-11 h-11 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+        className="md:hidden flex items-center justify-center w-11 h-11 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors flex-shrink-0 -ml-2 md:ml-0"
       >
         <Menu className="w-5 h-5" />
       </button>
@@ -224,13 +242,13 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
         type="button"
         onClick={() => { setSearchOpen(true); setTimeout(() => mobileSearchRef.current?.focus(), 100); }}
         aria-label={tr({ en: 'Search', fr: 'Rechercher', ar: 'بحث' })}
-        className="md:hidden flex items-center justify-center w-11 h-11 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors ml-auto"
+        className="md:hidden flex items-center justify-center w-11 h-11 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors ml-auto flex-shrink-0"
       >
         <Search className="w-5 h-5" />
       </button>
 
       {/* Actions */}
-      <div className="flex items-center gap-1.5 md:gap-2 ml-auto md:ml-0">
+      <div className="flex items-center gap-1.5 md:gap-2 flex-shrink-0">
         <button
           type="button"
           onClick={() => navigate('/chat')}
@@ -243,13 +261,13 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
         <Link
           to="/help"
           aria-label={tr({ en: 'Help', fr: 'Aide', ar: 'مساعدة' })}
-          className="flex items-center justify-center w-10 h-10 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+          className="hidden md:flex items-center justify-center w-10 h-10 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
         >
           <HelpCircle className="w-[18px] h-[18px]" />
         </Link>
 
-        {/* Language toggle */}
-        <div className="flex items-center rounded-xl border border-border bg-secondary/50 p-0.5 gap-0.5">
+        {/* Language toggle (on phones: in the account menu) */}
+        <div className="hidden md:flex items-center rounded-xl border border-border bg-secondary/50 p-0.5 gap-0.5">
           <button
             type="button"
             onClick={() => setLanguage('en')}
@@ -280,7 +298,7 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-2 rounded-xl pl-1 pr-1 md:pr-2 py-1 hover:bg-secondary transition-colors"
+              className="flex items-center justify-center gap-2 min-w-11 rounded-xl pl-1 pr-1 md:pr-2 py-1 hover:bg-secondary transition-colors"
               aria-label={tr({ en: 'Account menu', fr: 'Menu du compte', ar: 'قائمة الحساب' })}
             >
               <Avatar className="h-8 w-8">
@@ -308,6 +326,14 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
               <Settings className="w-4 h-4 mr-2" />
               {tr({ en: 'Settings', fr: 'Paramètres', ar: 'الإعدادات' })}
             </DropdownMenuItem>
+            <DropdownMenuItem className="md:hidden" onClick={() => navigate('/help')}>
+              <HelpCircle className="w-4 h-4 mr-2" />
+              {tr({ en: 'Help', fr: 'Aide', ar: 'مساعدة' })}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="md:hidden" onClick={() => setLanguage(language === 'fr' ? 'en' : 'fr')}>
+              <Languages className="w-4 h-4 mr-2" />
+              {language === 'fr' ? 'Switch to English' : 'Passer en français'}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => { signOut(); navigate('/'); }}
@@ -327,6 +353,7 @@ export const DashboardTopbar: React.FC<DashboardTopbarProps> = ({ onOpenMobileSi
             <button
               type="button"
               onClick={() => { setSearchOpen(false); setQuery(''); }}
+              aria-label={tr({ en: 'Close search', fr: 'Fermer la recherche', ar: 'إغلاق البحث' })}
               className="flex items-center justify-center w-11 h-11 rounded-xl text-muted-foreground hover:bg-secondary"
             >
               <X className="w-5 h-5" />

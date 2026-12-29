@@ -17,6 +17,7 @@ All notable changes to XamSaDine are documented here.
 ## [Unreleased]
 
 ### Fixed
+- **Phones** — the Council was unusable: the conversation list pushed the chat off the screen. It is now a drawer. Conversations can be deleted by touch, with a confirmation. The header shows the real page title everywhere, and search finds Quran, prayer times, Qibla, calendar, Zakat and journal. Controls are at least 44px on touch screens, fields no longer make iOS zoom, small text is at least 12px, and switches and icon buttons have names.
 - **Prayer notifications** — outside GMT they were sent at the wrong time: an hour early in Paris, Maghrib included. West of GMT most were never sent. Both are fixed, and notifications and chat now use the calculation method chosen on the Prayer Times page (chat used the wrong method for most choices).
 - **Notification settings** — saving always failed, because the page sent two fields the server refused, so prayer notifications could not be turned on from the web. The time zone now defaults to the device's instead of Dakar.
 - **Missed fasts** — Eid day and the day after were recorded as missed Ramadan fasts.

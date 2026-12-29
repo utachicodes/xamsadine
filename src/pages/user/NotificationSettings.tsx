@@ -481,6 +481,7 @@ const NotificationSettings: React.FC = () => {
                 </span>
               </div>
               <Switch
+                aria-label={PRAYERS.find((p) => p.key === key)?.[language === "fr" ? "fr" : "en"]}
                 checked={settings.prayers[key]}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({
@@ -595,6 +596,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("quran.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("quran.title")}
                 checked={settings.quranReminderEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, quranReminderEnabled: checked }))
@@ -635,6 +637,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("daily.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("daily.title")}
                 checked={settings.dailyContentEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, dailyContentEnabled: checked }))
@@ -675,6 +678,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("dua.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("dua.title")}
                 checked={settings.duaReminderEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, duaReminderEnabled: checked }))
@@ -744,6 +748,7 @@ const NotificationSettings: React.FC = () => {
                 <p className="text-sm text-muted-foreground">{tr("quiet.desc")}</p>
               </div>
               <Switch
+                aria-label={tr("quiet.title")}
                 checked={settings.quietHoursEnabled}
                 onCheckedChange={(checked) =>
                   setSettings((prev) => ({ ...prev, quietHoursEnabled: checked }))

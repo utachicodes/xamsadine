@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery } from 'convex/react';
 import { toast } from 'sonner';
@@ -15,6 +16,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { CALC_METHODS } from '@/pages/tools/prayer/prayerHelpers';
 
 const HOUR = 3_600_000;
+const WEEK = 7;
 const ODD_NIGHTS = [21, 23, 25, 27, 29];
 
 function useDates(timezone: string) {
@@ -75,6 +77,14 @@ export default function Ramadan() {
   // With shifted dates, the Umm al-Qura first day is still the reference.
   const expectedStart = addDays(ramadan.start, -offset);
 
+  const locateLabel = locating
+    ? tr({ en: 'Locating…', fr: 'Localisation…' })
+    : place.known
+      ? tr({ en: 'Update my location', fr: 'Mettre à jour ma position' })
+      : tr({ en: 'Use my location', fr: 'Utiliser ma position' });
+  // During Ramadan today's fast comes first; before it, the dates do.
+  const tracker = <Tracker ramadan={ramadan} progress={mine} signedIn={isAuthenticated} />;
+
   return (
     <Page>
       <header className="space-y-2">
@@ -82,20 +92,27 @@ export default function Ramadan() {
         <Countdown ramadan={ramadan} place={place} now={now} />
       </header>
 
-      <Section title={tr({ en: 'Where you are', fr: 'Là où vous êtes' })}>
-        <p className="text-sm text-muted-foreground">
-          {place.known
-            ? tr({ en: 'Times are for your location. It stays on this device.', fr: 'Les horaires sont ceux de votre position. Elle reste sur cet appareil.' })
-            : tr({ en: 'Times are for Mbour, Senegal until you share your location.', fr: 'Les horaires sont ceux de Mbour, au Sénégal, tant que vous ne partagez pas votre position.' })}
-        </p>
-        <Button variant={place.known ? 'outline' : 'default'} onClick={locate} disabled={locating}>
-          {locating
-            ? tr({ en: 'Locating…', fr: 'Localisation…' })
-            : place.known
-              ? tr({ en: 'Update my location', fr: 'Mettre à jour ma position' })
-              : tr({ en: 'Use my location', fr: 'Utiliser ma position' })}
-        </Button>
-        <div className="grid gap-4 sm:grid-cols-2">
+      {!place.known && (
+        <Section>
+          <p className="text-sm">
+            {tr({ en: 'Times are for Mbour, Senegal until you share your location.', fr: 'Les horaires sont ceux de Mbour, au Sénégal, tant que vous ne partagez pas votre position.' })}
+          </p>
+          <Button className="w-full sm:w-auto" onClick={locate} disabled={locating}>{locateLabel}</Button>
+        </Section>
+      )}
+
+      {ramadan.day && tracker}
+      <Timetable ramadan={ramadan} place={place} today={today} />
+
+      <details className="group rounded-xl border border-border bg-card p-4 md:p-5">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+          <span>
+            <span className="block text-lg font-semibold">{tr({ en: 'Adjust the times', fr: 'Ajuster les horaires' })}</span>
+            <span className="block text-sm text-muted-foreground">{tr({ en: 'First day here, calculation, location', fr: 'Premier jour ici, calcul, position' })}</span>
+          </span>
+          <ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="grid gap-4 pt-4 sm:grid-cols-2">
           <Field
             label={tr({ en: 'First day of fasting here', fr: 'Premier jour de jeûne ici' })}
             hint={tr({ en: 'Follow the announcement in your country.', fr: 'Suivez l’annonce de votre pays.' })}
@@ -112,11 +129,16 @@ export default function Ramadan() {
               {CALC_METHODS.map((m) => <option key={m.value} value={m.value}>{tr(m.label)}</option>)}
             </NativeSelect>
           </Field>
+          {place.known && (
+            <div className="space-y-2 sm:col-span-2">
+              <Button variant="outline" onClick={locate} disabled={locating}>{locateLabel}</Button>
+              <p className="text-xs text-muted-foreground">{tr({ en: 'Your location stays on this device.', fr: 'Votre position reste sur cet appareil.' })}</p>
+            </div>
+          )}
         </div>
-      </Section>
+      </details>
 
-      <Tracker ramadan={ramadan} progress={mine} signedIn={isAuthenticated} />
-      <Timetable ramadan={ramadan} place={place} today={today} />
+      {!ramadan.day && tracker}
 
       <Section title={tr({ en: 'When breaking the fast', fr: 'Au moment de rompre le jeûne' })}>
         <Dua
@@ -232,12 +254,26 @@ function Countdown({ ramadan, place, now }: { ramadan: RamadanInfo; place: Place
   );
 }
 
+const NOTHING_YET = { fasted: [], missed: [], juz: [], startOffset: 0 };
+const toggled = (list: number[], n: number, on: boolean) => [...list.filter((x) => x !== n), ...(on ? [n] : [])];
+
 type Progress = { fasted: number[]; missed: number[]; juz: number[] } | null | undefined;
 
 function Tracker({ ramadan, progress, signedIn }: { ramadan: RamadanInfo; progress: Progress; signedIn: boolean }) {
   const tr = useText();
-  const setDay = useMutation(api.ramadan.setDay);
-  const setJuz = useMutation(api.ramadan.setJuz);
+  // Show the tap at once, before the server answers: phones are often on slow data.
+  const setDay = useMutation(api.ramadan.setDay).withOptimisticUpdate((store, { hijriYear, day, status }) => {
+    const row = store.getQuery(api.ramadan.mine, { hijriYear }) ?? NOTHING_YET;
+    store.setQuery(api.ramadan.mine, { hijriYear }, {
+      ...row,
+      fasted: toggled(row.fasted, day, status === 'fasted'),
+      missed: toggled(row.missed, day, status === 'missed'),
+    });
+  });
+  const setJuz = useMutation(api.ramadan.setJuz).withOptimisticUpdate((store, { hijriYear, juz, read }) => {
+    const row = store.getQuery(api.ramadan.mine, { hijriYear }) ?? NOTHING_YET;
+    store.setQuery(api.ramadan.mine, { hijriYear }, { ...row, juz: toggled(row.juz, juz, read) });
+  });
   const { hijriYear } = ramadan;
 
   if (!signedIn) {
@@ -253,7 +289,7 @@ function Tracker({ ramadan, progress, signedIn }: { ramadan: RamadanInfo; progre
     work.catch(() => toast.error(tr({ en: 'Could not save. Please try again.', fr: 'Enregistrement impossible. Réessayez.' })));
   const { fasted = [], missed = [], juz = [] } = progress ?? {};
   const numbers = Array.from({ length: MAX_DAYS }, (_, i) => i + 1);
-  const cell = 'h-10 rounded-md border text-sm font-medium disabled:opacity-40';
+  const cell = 'h-11 rounded-md border text-sm font-medium disabled:opacity-40';
   const plain = 'border-border bg-background';
 
   return (
@@ -265,7 +301,7 @@ function Tracker({ ramadan, progress, signedIn }: { ramadan: RamadanInfo; progre
             fr: 'Touchez une fois pour un jour jeûné, deux fois pour un jour à rattraper. Vous seul le voyez.',
           })}
         </p>
-        <div className="grid grid-cols-6 gap-2 sm:grid-cols-10">
+        <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
           {numbers.map((day) => {
             const status = fasted.includes(day) ? 'fasted' : missed.includes(day) ? 'missed' : 'none';
             const label = {
@@ -280,7 +316,7 @@ function Tracker({ ramadan, progress, signedIn }: { ramadan: RamadanInfo; progre
                 disabled={progress === undefined || day > (ramadan.day ?? 0)}
                 aria-label={`${tr({ en: 'Day', fr: 'Jour' })} ${day}, ${label}`}
                 onClick={() => run(setDay({ hijriYear, day, status: status === 'none' ? 'fasted' : status === 'fasted' ? 'missed' : 'none' }))}
-                className={`${cell} ${status === 'fasted' ? 'border-primary bg-primary text-primary-foreground' : status === 'missed' ? 'border-dashed border-destructive text-destructive' : plain}`}
+                className={`${cell} ${day === ramadan.day ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : ''} ${status === 'fasted' ? 'border-primary bg-primary text-primary-foreground' : status === 'missed' ? 'border-dashed border-destructive text-destructive' : plain}`}
               >
                 {day}
               </button>
@@ -295,9 +331,9 @@ function Tracker({ ramadan, progress, signedIn }: { ramadan: RamadanInfo; progre
 
       <Section title={tr({ en: 'Your Quran reading', fr: 'Votre lecture du Coran' })}>
         <p className="text-sm text-muted-foreground">
-          {tr({ en: 'Tap each juz you have finished. One a day completes the Quran in the month.', fr: 'Touchez chaque juz terminé. Un par jour, et le Coran est complet en un mois.' })}
+          {tr({ en: 'One juz a day completes the Quran in the month.', fr: 'Un juz par jour, et le Coran est complet en un mois.' })}
         </p>
-        <div className="grid grid-cols-6 gap-2 sm:grid-cols-10">
+        <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
           {numbers.map((n) => {
             const read = juz.includes(n);
             return (
@@ -315,6 +351,7 @@ function Tracker({ ramadan, progress, signedIn }: { ramadan: RamadanInfo; progre
             );
           })}
         </div>
+        <progress className="h-2 w-full accent-primary" max={30} value={juz.length} aria-label={tr({ en: 'Juz finished', fr: 'Juz terminés' })} />
         <p className="text-sm" role="status">{juz.length} / 30 · <Link to="/quran" className="underline">{tr({ en: 'Read now', fr: 'Lire maintenant' })}</Link></p>
       </Section>
     </>
@@ -324,6 +361,7 @@ function Tracker({ ramadan, progress, signedIn }: { ramadan: RamadanInfo; progre
 function Timetable({ ramadan, place, today }: { ramadan: RamadanInfo; place: Place; today: string }) {
   const tr = useText();
   const dates = useDates(place.timezone);
+  const [showAll, setShowAll] = useState(false);
   const { start } = ramadan;
   const rows = useMemo(
     () => Array.from({ length: MAX_DAYS }, (_, i) => {
@@ -332,14 +370,17 @@ function Timetable({ ramadan, place, today }: { ramadan: RamadanInfo; place: Pla
     }),
     [start, place],
   );
+  // One week from today; the whole month is one tap away.
+  const from = Math.min(Math.max(0, rows.findIndex((row) => row.iso === today)), MAX_DAYS - WEEK);
+  const visible = showAll ? rows : rows.slice(from, from + WEEK);
   const long = rows.some((r) => r.maghrib - r.fajr > 20 * HOUR || !Number.isFinite(r.fajr + r.maghrib));
 
   return (
     <Section title={tr({ en: 'Fasting times', fr: 'Horaires du jeûne' })}>
       <p className="text-sm text-muted-foreground">
         {tr({
-          en: 'These times are calculated and can differ by a few minutes from your mosque’s. When in doubt, follow your mosque.',
-          fr: 'Ces horaires sont calculés et peuvent différer de quelques minutes de ceux de votre mosquée. En cas de doute, suivez votre mosquée.',
+          en: 'Stop eating at Fajr, break the fast at iftar. These times are calculated: when in doubt, follow your mosque.',
+          fr: 'On arrête de manger au Fajr et on rompt le jeûne à l’iftar. Horaires calculés : en cas de doute, suivez votre mosquée.',
         })}
         {long && ` ${tr({ en: 'So far north or south, ask your mosque which times to follow.', fr: 'Si loin au nord ou au sud, demandez à votre mosquée quels horaires suivre.' })}`}
       </p>
@@ -348,12 +389,12 @@ function Timetable({ ramadan, place, today }: { ramadan: RamadanInfo; place: Pla
           <tr className="border-b border-border text-left">
             <th scope="col" className="py-2">{tr({ en: 'Day', fr: 'Jour' })}</th>
             <th scope="col">{tr({ en: 'Date', fr: 'Date' })}</th>
-            <th scope="col">{tr({ en: 'Fajr (stop eating)', fr: 'Fajr (arrêter de manger)' })}</th>
+            <th scope="col">{tr({ en: 'Fajr', fr: 'Fajr' })}</th>
             <th scope="col">Iftar</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {visible.map((r) => (
             <tr key={r.day} aria-current={r.iso === today ? 'date' : undefined} className={`border-b border-border/50 ${r.iso === today ? 'bg-primary/10 font-semibold' : ''}`}>
               <td className="py-2 pl-1">{r.day}{r.day > ramadan.days && '*'}</td>
               <td>{dates.day(r.iso)}</td>
@@ -363,7 +404,10 @@ function Timetable({ ramadan, place, today }: { ramadan: RamadanInfo; place: Pla
           ))}
         </tbody>
       </table>
-      {ramadan.days < MAX_DAYS && (
+      <Button variant="outline" className="w-full" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+        {showAll ? tr({ en: 'Show one week', fr: 'Afficher une semaine' }) : tr({ en: 'Show the whole month', fr: 'Afficher tout le mois' })}
+      </Button>
+      {showAll && ramadan.days < MAX_DAYS && (
         <p className="text-xs text-muted-foreground">
           {tr({ en: '* Only if the moon is not seen and the month lasts 30 days.', fr: '* Seulement si la lune n’est pas vue et que le mois dure 30 jours.' })}
         </p>
