@@ -117,7 +117,7 @@ async function refreshSitemapWithBooks() {
     // preserves prerender's existing .env-first behaviour (Vite itself gives
     // .env.local priority) while closing the gap where a developer only
     // populated .env.local, which Vite dev reads but prerender ignored.
-    for (const envFile of ['.env', '.env.local']) {
+    for (const envFile of ['.env', '.env.local', '.env.production']) {
       try {
         const envText = readFileSync(join(root, envFile), 'utf8');
         const m = envText.match(/^VITE_CONVEX_URL=(.+)$/m);
