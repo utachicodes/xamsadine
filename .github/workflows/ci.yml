@@ -25,6 +25,9 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Convex bundle check
+        run: bun run check:convex
+
   test:
     runs-on: ubuntu-latest
     steps:

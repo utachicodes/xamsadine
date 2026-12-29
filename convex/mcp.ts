@@ -1,6 +1,7 @@
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { rateLimiter } from "./rateLimiter";
+import { timingSafeEqual } from "./lib/timingSafeEqual";
 
 // Minimal MCP (Model Context Protocol) server over HTTP (#90), mirroring
 // Qaf's three tools: search / fetch / lookup_catalog. JSON-RPC 2.0 subset:
@@ -71,7 +72,11 @@ export const mcpHttpAction = httpAction(async (ctx, req) => {
   if (!key) {
     return rpcError(null, -32000, "MCP disabled: MCP_API_KEY is not configured on the server.", 503);
   }
-  if (req.headers.get("authorization") !== `Bearer ${key}`) {
+  const authorized = await timingSafeEqual(
+    req.headers.get("authorization") ?? "",
+    `Bearer ${key}`,
+  );
+  if (!authorized) {
     return rpcError(null, -32001, "Unauthorized: provide Authorization: Bearer <MCP_API_KEY>.", 401);
   }
 
