@@ -251,6 +251,8 @@ export const saveSettings = mutation({
     longitude: v.optional(v.number()),
     timezone: v.optional(v.string()),
     calculationMethod: v.optional(v.string()),
+    quietHoursEnabled: v.optional(v.boolean()),
+    language: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await getCurrentUserOrThrow(ctx);

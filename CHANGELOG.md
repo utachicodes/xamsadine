@@ -17,6 +17,7 @@ All notable changes to XamSaDine are documented here.
 
 ### Fixed
 - **Prayer notifications** — outside GMT they were sent at the wrong time: an hour early in Paris, Maghrib included. West of GMT most were never sent. Both are fixed, and notifications and chat now use the calculation method chosen on the Prayer Times page (chat used the wrong method for most choices).
+- **Notification settings** — saving always failed, because the page sent two fields the server refused, so prayer notifications could not be turned on from the web. The time zone now defaults to the device's instead of Dakar.
 - **Missed fasts** — Eid day and the day after were recorded as missed Ramadan fasts.
 - **Chat a11y (#152)** — message list is now `role="log"` (`aria-live=polite`, labelled) and a visually hidden `role="status"` announces a translated "Thinking..." while a reply is pending; textarea and send button have accessible names (en/fr/ar).
 

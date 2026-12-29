@@ -65,24 +65,26 @@ const PRAYERS: { key: keyof PrayerToggles; en: string; fr: string; ar: string }[
 ];
 
 const TIMEZONES = [
-  { value: "Africa/Dakar",      label: "Africa/Dakar" },
-  { value: "Africa/Abidjan",    label: "Africa/Abidjan" },
-  { value: "Africa/Accra",      label: "Africa/Accra" },
-  { value: "Africa/Lagos",      label: "Africa/Lagos" },
-  { value: "Africa/Cairo",      label: "Africa/Cairo" },
-  { value: "Africa/Nairobi",    label: "Africa/Nairobi" },
-  { value: "Europe/London",     label: "Europe/London" },
-  { value: "Europe/Paris",      label: "Europe/Paris" },
-  { value: "Asia/Riyadh",       label: "Asia/Riyadh" },
-  { value: "Asia/Dubai",        label: "Asia/Dubai" },
-  { value: "Asia/Karachi",      label: "Asia/Karachi" },
-  { value: "Asia/Jakarta",      label: "Asia/Jakarta" },
-  { value: "America/New_York",  label: "America/New_York" },
+  "Africa/Dakar",
+  "Africa/Abidjan",
+  "Africa/Accra",
+  "Africa/Lagos",
+  "Africa/Cairo",
+  "Africa/Nairobi",
+  "Europe/London",
+  "Europe/Paris",
+  "Asia/Riyadh",
+  "Asia/Dubai",
+  "Asia/Karachi",
+  "Asia/Jakarta",
+  "America/New_York",
 ];
+
+const DEVICE_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Dakar";
 
 const DEFAULT_SETTINGS: NotificationSettingsState = {
   prayers: { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false },
-  prayerLocation: { lat: "", lng: "", timezone: "Africa/Dakar" },
+  prayerLocation: { lat: "", lng: "", timezone: DEVICE_TIMEZONE },
   quranReminderEnabled: true,
   quranReminderTime: "10:00",
   dailyContentEnabled: true,
@@ -108,19 +110,21 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 const NotificationSettings: React.FC = () => {
   const { language } = useLanguage();
 
-  // Convex hooks — the modules are not yet in generated types, so we cast.
-  const getVapidPublicKey = useAction((api as any).webPush.getVapidPublicKey);
-  const savedSettings = useQuery((api as any).notifications.getMySettings);
-  const saveSubscription = useMutation((api as any).notifications.saveSubscription);
-  const saveSettings = useMutation((api as any).notifications.saveSettings);
-  const sendTestNotification = useAction((api as any).notifications.sendTestNotification);
-  const scheduleForToday = useAction((api as any).notifications.scheduleForToday);
+  const getVapidPublicKey = useAction(api.webPush.getVapidPublicKey);
+  const savedSettings = useQuery(api.notifications.getMySettings);
+  const saveSubscription = useMutation(api.notifications.saveSubscription);
+  const saveSettings = useMutation(api.notifications.saveSettings);
+  const sendTestNotification = useAction(api.notifications.sendTestNotification);
+  const scheduleForToday = useAction(api.notifications.scheduleForToday);
 
   // Permission state
   const [permission, setPermission] = useState<PermissionState>("default");
 
   // Local form state
   const [settings, setSettings] = useState<NotificationSettingsState>(DEFAULT_SETTINGS);
+
+  // The device's zone and the saved one are always offered, listed or not.
+  const timezones = [...new Set([DEVICE_TIMEZONE, settings.prayerLocation.timezone, ...TIMEZONES])];
 
   // Loading flags
   const [subscribing, setSubscribing] = useState(false);
@@ -151,7 +155,7 @@ const NotificationSettings: React.FC = () => {
       prayerLocation: {
         lat:      s.latitude != null ? String(s.latitude) : "",
         lng:      s.longitude != null ? String(s.longitude) : "",
-        timezone: typeof s.timezone === "string" ? s.timezone : "Africa/Dakar",
+        timezone: typeof s.timezone === "string" ? s.timezone : DEVICE_TIMEZONE,
       },
       quranReminderEnabled: s.quranEnabled !== false,
       quranReminderTime:    typeof s.quranTime === "string" ? s.quranTime : "10:00",
@@ -220,7 +224,7 @@ const NotificationSettings: React.FC = () => {
         setSettings((prev) => ({
           ...prev,
           prayerLocation: {
-            ...prev.prayerLocation,
+            timezone: DEVICE_TIMEZONE,
             lat: pos.coords.latitude.toFixed(6),
             lng: pos.coords.longitude.toFixed(6),
           },
@@ -556,9 +560,9 @@ const NotificationSettings: React.FC = () => {
               }
               className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-500"
             >
-              {TIMEZONES.map((tz) => (
-                <option key={tz.value} value={tz.value}>
-                  {tz.label}
+              {timezones.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
                 </option>
               ))}
             </select>
