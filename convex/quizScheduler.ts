@@ -82,8 +82,8 @@ export const generateDailyQuiz = internalAction({
         choices?: Array<{ message?: { content?: string } }>;
       };
       raw = data?.choices?.[0]?.message?.content ?? "";
-    } catch {
-      console.error("[quizScheduler] Fetch error");
+    } catch (err) {
+      console.error("[quizScheduler] Fetch error:", err);
       return;
     }
 

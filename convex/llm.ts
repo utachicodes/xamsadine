@@ -668,9 +668,12 @@ export const testModel = action({
       max_tokens: 50,
     });
 
+    const response = data.choices?.[0]?.message?.content;
+    if (!response) throw new ConvexError("The model returned no answer.");
+
     return {
       success: true,
-      response: data.choices?.[0]?.message?.content ?? "",
+      response,
       duration: Date.now() - startTime,
     };
   },

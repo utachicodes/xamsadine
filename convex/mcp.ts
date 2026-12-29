@@ -83,7 +83,7 @@ export const mcpHttpAction = httpAction(async (ctx, req) => {
     return rpcError(null, -32700, "Parse error: expected JSON-RPC request body.");
   }
   if (typeof body !== "object" || body === null) {
-    return rpcError(null, -32700, "Parse error: expected JSON-RPC request body.");
+    return rpcError(null, -32600, "Invalid request: expected a JSON-RPC object.");
   }
   const { id, method, params } = body as {
     id?: unknown;
