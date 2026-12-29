@@ -52,6 +52,8 @@ interface NotificationSettingsState {
   duaReminderEnabled: boolean;
   duaReminderTimes: string[];
   quietHoursEnabled: boolean;
+  suhoorEnabled: boolean;
+  suhoorMinutes: number;
 }
 
 // ─── constants ────────────────────────────────────────────────────────────────
@@ -92,6 +94,8 @@ const DEFAULT_SETTINGS: NotificationSettingsState = {
   duaReminderEnabled: false,
   duaReminderTimes: ["09:00", "14:00", "20:00"],
   quietHoursEnabled: true,
+  suhoorEnabled: false,
+  suhoorMinutes: 45,
 };
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -164,6 +168,8 @@ const NotificationSettings: React.FC = () => {
       duaReminderEnabled:   s.duaReminderEnabled === true,
       duaReminderTimes:     Array.isArray(s.duaReminderTimes) ? s.duaReminderTimes : ["09:00", "14:00", "20:00"],
       quietHoursEnabled:    s.quietHoursEnabled !== false,
+      suhoorEnabled:        s.suhoorEnabled === true,
+      suhoorMinutes:        typeof s.suhoorMinutes === "number" ? s.suhoorMinutes : 45,
     });
   }, [savedSettings]);
 
@@ -266,6 +272,8 @@ const NotificationSettings: React.FC = () => {
         duaReminderEnabled: settings.duaReminderEnabled,
         duaReminderTimes:   settings.duaReminderTimes,
         quietHoursEnabled:  settings.quietHoursEnabled,
+        suhoorEnabled:      settings.suhoorEnabled,
+        suhoorMinutes:      settings.suhoorMinutes,
         language:           language === "fr" ? "fr" : "en",
       });
       // Immediately schedule any remaining notifications for today so the user
@@ -346,6 +354,10 @@ const NotificationSettings: React.FC = () => {
     "dua.times":                { en: "Reminder times",              fr: "Heures des rappels" },
     "dua.addTime":              { en: "Add time",                    fr: "Ajouter une heure" },
     "dua.removeTime":           { en: "Remove",                      fr: "Supprimer" },
+    "suhoor.title":             { en: "Suhoor wake-up (Ramadan)",    fr: "Réveil du souhour (Ramadan)" },
+    "suhoor.desc":              { en: "A notification before Fajr, on Ramadan days only. It needs your location above. Do not rely on it alone: keep an alarm.", fr: "Une notification avant le Fajr, les jours de Ramadan seulement. Votre position ci-dessus est nécessaire. Ne comptez pas que sur elle : gardez un réveil." },
+    "suhoor.minutes":           { en: "Before Fajr",                 fr: "Avant le Fajr" },
+    "suhoor.needsLocation":     { en: "Add your location above to receive it.", fr: "Ajoutez votre position ci-dessus pour la recevoir." },
     "quiet.title":              { en: "Focus & Rest",                fr: "Focus et repos" },
     "quiet.desc":               { en: "Between 22:00 and 07:00, we hold every reminder except prayer times — sleep comes first.", fr: "Entre 22h00 et 7h00, tous les rappels sont mis en attente sauf les prières — le sommeil d'abord." },
     "quiet.enable":             { en: "Quiet hours",                 fr: "Heures calmes" },
@@ -748,6 +760,36 @@ const NotificationSettings: React.FC = () => {
             )}
           </div>
         </div>
+      </Card>
+
+      {/* ── Suhoor ── */}
+      <Card className="p-6 space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="font-semibold text-foreground">{tr("suhoor.title")}</h2>
+            <p className="text-sm text-muted-foreground">{tr("suhoor.desc")}</p>
+          </div>
+          <Switch
+            aria-label={tr("suhoor.title")}
+            checked={settings.suhoorEnabled}
+            onCheckedChange={(checked) => setSettings((prev) => ({ ...prev, suhoorEnabled: checked }))}
+          />
+        </div>
+        {settings.suhoorEnabled && (
+          <label className="flex items-center gap-3 text-sm">
+            {tr("suhoor.minutes")}
+            <select
+              value={settings.suhoorMinutes}
+              onChange={(e) => setSettings((prev) => ({ ...prev, suhoorMinutes: Number(e.target.value) }))}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {[20, 30, 45, 60, 90].map((m) => <option key={m} value={m}>{m} min</option>)}
+            </select>
+          </label>
+        )}
+        {settings.suhoorEnabled && (!settings.prayerLocation.lat || !settings.prayerLocation.lng) && (
+          <p className="text-sm text-destructive">{tr("suhoor.needsLocation")}</p>
+        )}
       </Card>
 
       {/* ── Save button ── */}

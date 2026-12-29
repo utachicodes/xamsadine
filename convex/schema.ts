@@ -458,7 +458,20 @@ const schema = defineSchema({
     calculationMethod: v.optional(v.string()),
     quietHoursEnabled: v.optional(v.boolean()),
     language: v.optional(v.string()),
+    suhoorEnabled: v.optional(v.boolean()),
+    suhoorMinutes: v.optional(v.number()),
   }).index("userId", ["userId"]),
+
+  // One row per person and Ramadan. A missed day carries no reason, on purpose.
+  ramadanProgress: defineTable({
+    userId: v.id("users"),
+    hijriYear: v.number(),
+    fasted: v.array(v.number()),
+    missed: v.array(v.number()),
+    juz: v.array(v.number()),
+    /** Days between the local first day and the Umm al-Qura calendar. */
+    startOffset: v.number(),
+  }).index("user_year", ["userId", "hijriYear"]),
 
   // ── Du'a & Azkar ────────────────────────────────────────────────────────
   duaCategories: defineTable({

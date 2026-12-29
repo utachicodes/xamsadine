@@ -27,6 +27,7 @@ import Index from "./pages/core/Index";
 import NotFound from "./pages/core/NotFound";
 
 // ── Everything else: lazy-loaded per route ───────────────────────────────────
+const Ramadan         = lazy(() => import("./pages/tools/Ramadan"));
 const Dashboard       = lazy(() => import("./pages/user/Dashboard"));
 const Profile         = lazy(() => import("./pages/user/Profile"));
 const Settings        = lazy(() => import("./pages/user/Settings"));
@@ -138,6 +139,7 @@ const App = () => {
                         <Route path=":lang?/live-courses/:courseId" element={<TeachingLayout><LiveCourse /></TeachingLayout>} />
                         <Route path=":lang?/consultations"          element={<TeachingLayout><Consultations /></TeachingLayout>} />
                         <Route path=":lang?/scholars/:scholarId"    element={<TeachingLayout><ScholarProfile /></TeachingLayout>} />
+                        <Route path=":lang?/ramadan" element={<TeachingLayout><Ramadan /></TeachingLayout>} />
                         <Route path=":lang?/login"   element={<Login />} />
                         <Route path=":lang?/signup"  element={<Signup />} />
 

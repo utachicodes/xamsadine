@@ -81,6 +81,20 @@ export function prayersBetween(
   return found.sort((a, b) => a.at - b.at);
 }
 
+/** Start (Fajr) and end (Maghrib) of the fast on a calendar day, YYYY-MM-DD. */
+export function fastingTimes(
+  place: { latitude: number; longitude: number; method?: string },
+  isoDay: string,
+): { fajr: number; maghrib: number } {
+  const [year, month, day] = isoDay.split("-").map(Number);
+  const times = new PrayerTimes(
+    new Coordinates(place.latitude, place.longitude),
+    new Date(year, month - 1, day),
+    methodFromSetting(place.method),
+  );
+  return { fajr: times.fajr.getTime(), maghrib: times.maghrib.getTime() };
+}
+
 /** When the daily scheduling job runs next (00:10 UTC, see crons.ts). */
 export function nextDailyRun(now: number): number {
   const today = Math.floor(now / DAY_MS) * DAY_MS + 10 * 60 * 1000;

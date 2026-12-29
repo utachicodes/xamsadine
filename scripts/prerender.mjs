@@ -26,6 +26,7 @@ const ROUTES = [
   { path: '/pricing', title: 'Pricing — XamSaDine', desc: 'XamSaDine plans: free Seeker, Student (500 Council questions/month) and custom Pro for mosques and schools.', heading: 'Pricing', index: true },
   { path: '/books', title: 'Digital Library — XamSaDine', desc: 'Browse and download authentic Islamic books across Qur’an, hadith, fiqh and aqeedah.', heading: 'Digital Library', index: true },
   { path: '/about', title: 'About — XamSaDine', desc: 'XamSaDine (know your deen, in Wolof) combines an AI Council grounded in authentic sources with Quran, prayer, classes and community tools.', heading: 'About XamSaDine', index: true },
+  { path: '/ramadan', title: 'Ramadan 1448 (2027): fasting times, countdown and tracker — XamSaDine', desc: 'Suhoor and iftar times for the whole month where you are, a countdown to Ramadan 2027, a fasting and Quran tracker, the last ten nights and Zakat al-Fitr.', heading: 'Ramadan 1448', index: true },
   { path: '/faq', title: 'FAQ — XamSaDine', desc: 'How the Council answers, sources and methodology, quotas, languages and privacy — frequently asked questions.', heading: 'Frequently asked questions', index: true },
   { path: '/contact', title: 'Contact — XamSaDine', desc: 'Contact the XamSaDine team.', heading: 'Contact', index: true },
   { path: '/privacy', title: 'Privacy — XamSaDine', desc: 'How XamSaDine collects, uses and protects your personal data.', heading: 'Privacy', index: true },

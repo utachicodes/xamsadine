@@ -1,4 +1,5 @@
 import HeroSection from '@/components/landing/HeroSection';
+import { RamadanCard } from '@/components/ramadan/RamadanCard';
 import ProductDemo from '@/components/landing/ProductDemo';
 import CouncilDiagram from '@/components/landing/CouncilDiagram';
 import EcosystemGrid from '@/components/landing/EcosystemGrid';
@@ -12,6 +13,7 @@ const Index = () => {
     <div className="flex min-h-screen flex-col bg-[#FAF7F0] text-stone-900">
       <main className="flex-grow">
         <HeroSection />
+        <div className="mx-auto w-full max-w-6xl px-4 py-6"><RamadanCard /></div>
         <ProductDemo />
         <CouncilDiagram />
         <EcosystemGrid />

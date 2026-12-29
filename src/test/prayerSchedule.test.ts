@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aladhanMethodToAdhan, nextDailyRun, prayersBetween } from '../../convex/lib/prayerSchedule';
-import { getRamadanRange } from '../../convex/periodTracker';
+import { getRamadanRange } from '../../convex/lib/ramadan';
 
 const HOUR = 60 * 60 * 1000;
 const localTime = (at: number, timeZone: string) =>

@@ -36,6 +36,10 @@ const META: Record<string, Meta> = {
     en: { title: 'Private consultations with scholars — XamSaDine', desc: 'Book a private, encrypted video or audio call with a teacher reviewed by the XamSaDine team.' },
     fr: { title: 'Consultations privées avec des enseignants — XamSaDine', desc: 'Réservez un appel vidéo ou audio privé et chiffré avec un enseignant examiné par l’équipe XamSaDine.' },
   },
+  '/ramadan': {
+    en: { title: 'Ramadan 1448 (2027): fasting times, countdown and tracker — XamSaDine', desc: 'Suhoor and iftar times for the whole month where you are, a countdown to Ramadan 2027, a fasting and Quran tracker, the last ten nights and Zakat al-Fitr.' },
+    fr: { title: 'Ramadan 1448 (2027) : horaires du jeûne, compte à rebours et suivi — XamSaDine', desc: 'Horaires du souhour et de l’iftar pour tout le mois là où vous êtes, compte à rebours du Ramadan 2027, suivi du jeûne et du Coran, dix dernières nuits et zakat al-fitr.' },
+  },
   '/faq': {
     en: { title: 'FAQ — XamSaDine', desc: 'How the Council answers, sources and methodology, quotas, languages and privacy — frequently asked questions.' },
     fr: { title: 'FAQ — XamSaDine', desc: 'Comment le Conseil répond, sources et méthodologie, quotas, langues et confidentialité — questions fréquentes.' },

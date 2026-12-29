@@ -10,6 +10,7 @@ All notable changes to XamSaDine are documented here.
 - **Landing sections mounted** — `ProductDemo`, `FeatureGrid`, `WhyDifferent` (previously dead code) now render below the hero; `/pricing` route wired to the existing `Pricing` page.
 
 ### Added
+- **Ramadan** — public page at `/ramadan`: countdown, suhoor and iftar times for the whole month (calculated on the device, works offline once loaded), adjustable first day for local moon sighting, fasting and Quran (juz) tracker for signed-in people, last ten nights and Zakat al-Fitr with sources. Card on the home page and dashboard from 60 days before. Optional suhoor notification. New table `ramadanProgress`; no reason is stored for a missed day.
 - **SEO head** — keyword title/description, canonical, absolute OG/Twitter cards, Organization/WebSite JSON-LD, `?lang=en|fr` hreflang (honoured by `LanguageContext`).
 - **Real `sitemap.xml`** + fixed `robots.txt` sitemap URL/disallows; Vercel rewrite now excludes static files (`sitemap.xml`, `robots.txt`, `.well-known/`, assets) so they are served as files.
 

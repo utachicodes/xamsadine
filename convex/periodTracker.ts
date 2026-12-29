@@ -1,3 +1,4 @@
+import { getRamadanRange } from "./lib/ramadan";
 import { query, mutation } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { getCurrentUser, getCurrentUserOrThrow } from "./authz";
@@ -12,32 +13,6 @@ function startOfDay(ts: number): number {
 }
 
 // ── Ramadan Calendar ──────────────────────────────────────────────────────────
-// First day (Gregorian) and length, from the Umm al-Qura calendar. Local moon
-// sighting can differ by a day.
-const RAMADANS: Record<number, [month: number, day: number, days: number]> = {
-  2019: [5, 5, 30],
-  2020: [4, 24, 30],
-  2021: [4, 13, 30],
-  2022: [4, 2, 30],
-  2023: [3, 23, 29],
-  2024: [3, 11, 30],
-  2025: [3, 1, 29],
-  2026: [2, 18, 30],
-  2027: [2, 8, 29],
-  2028: [1, 28, 29],
-  2029: [1, 16, 29],
-  2030: [1, 5, 30],
-};
-
-/** First and last fasting day. The day after is Eid, which is never owed. */
-export function getRamadanRange(year: number): { start: number; end: number } | null {
-  const entry = RAMADANS[year];
-  if (!entry) return null;
-  const [month, day, days] = entry;
-  const start = Date.UTC(year, month - 1, day);
-  return { start, end: start + (days - 1) * 86_400_000 };
-}
-
 /** Returns all Ramadan day timestamps that fall within [cycleStart, cycleEnd]. */
 function ramadanDaysInRange(
   cycleStart: number,

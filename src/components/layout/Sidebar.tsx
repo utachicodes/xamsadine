@@ -5,7 +5,7 @@ import {
   MessageSquare,
   Calendar,
   CalendarDays,
-  Clock,
+  Clock, Moon,
   Calculator,
   BookOpenText,
   LogOut,
@@ -70,6 +70,7 @@ const ALL_SECTIONS: NavSection[] = [
   {
     label: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' },
     items: [
+      { icon: Moon, label: { en: 'Ramadan', fr: 'Ramadan', ar: 'رمضان' }, path: '/ramadan' },
       { icon: Clock, label: { en: 'Prayer Times', fr: 'Horaires de prière', ar: 'مواقيت الصلاة' }, path: '/prayer-times', tourId: 'nav-prayer' },
       { icon: Compass, label: { en: 'Qibla', fr: 'Qibla', ar: 'القبلة' }, path: '/qibla' },
       { icon: CalendarDays, label: { en: 'Calendar', fr: 'Calendrier', ar: 'التقويم' }, path: '/calendar' },
