@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
+import { Moon,
   Menu,
   Search,
   Sparkles,
@@ -53,6 +53,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
   '/events': { icon: Calendar, title: { en: 'Events', fr: 'Événements', ar: 'الفعاليات' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'meetups circles' },
   '/classes': { icon: GraduationCap, title: { en: 'Classes', fr: 'Cours', ar: 'الحصص' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'courses learn cours' },
   '/live-courses': { icon: Video, title: { en: 'Live courses', fr: 'Cours en direct' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'scholar teacher enrol oustaz' },
+  '/ramadan': { icon: Moon, title: { en: 'Ramadan', fr: 'Ramadan', ar: 'رمضان' }, section: { en: 'Tools', fr: 'Outils', ar: 'الأدوات' }, keywords: 'fasting jeûne iftar suhoor souhour ftour eid aïd korité' },
   '/consultations': { icon: Users, title: { en: 'Consultations', fr: 'Consultations' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'scholar sheikh cheikh oustaz imam call appel rendez-vous booking' },
   '/my-courses': { icon: GraduationCap, title: { en: 'My courses', fr: 'Mes cours' }, section: { en: 'Knowledge', fr: 'Savoir', ar: 'المعرفة' }, keywords: 'enrolment inscriptions' },
   '/teach': { icon: Users, title: { en: 'Teach', fr: 'Enseigner' }, section: { en: 'Workspace', fr: 'Espace de travail', ar: 'مساحة العمل' }, keywords: 'scholar earnings enseignant revenus' },
