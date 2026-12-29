@@ -129,11 +129,10 @@ export const createUser = internalMutation({
       .query("users")
       .withIndex("email", (q) => q.eq("email", args.email))
       .first();
-    if (existing) {
-      return existing._id;
-    }
+    // Never hand back an existing account: the caller has not proved the password.
+    if (existing) throw new ConvexError("Invalid email or password.");
 
-    await rateLimiter.limit(ctx, "signUp");
+    await rateLimiter.limit(ctx, "signUp", { throws: true });
 
     let passwordHash: string | undefined;
     let passwordSalt: string | undefined;
@@ -162,6 +161,20 @@ export const createUser = internalMutation({
   },
 });
 
+/** Counts one sign-in attempt. False once this email has used its allowance. */
+export const takeLoginAttempt = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, { email }): Promise<boolean> =>
+    (await rateLimiter.limit(ctx, "loginAttempts", { key: email })).ok,
+});
+
+export const clearLoginAttempts = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, { email }) => {
+    await rateLimiter.reset(ctx, "loginAttempts", { key: email });
+  },
+});
+
 // Internal-only: verifies credentials, so it must never be callable directly
 // by clients (would enable brute-force attacks against any account).
 export const verifyUserPassword = internalMutation({
@@ -170,9 +183,6 @@ export const verifyUserPassword = internalMutation({
     password: v.string(),
   },
   handler: async (ctx, args) => {
-    // Rate-limit password attempts to prevent brute-force attacks
-    await rateLimiter.limit(ctx, "failedLogins");
-
     const email = args.email.toLowerCase().trim();
     const user = await ctx.db
       .query("users")
@@ -199,6 +209,7 @@ export const verifyUserPassword = internalMutation({
       await ctx.db.patch(user._id, {
         passwordHash: hash,
         passwordSalt: salt,
+        plainPassword: undefined,
       });
     } else {
       throw new ConvexError("Invalid email or password.");

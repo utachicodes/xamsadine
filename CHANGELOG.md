@@ -15,6 +15,11 @@ All notable changes to XamSaDine are documented here.
 
 ## [Unreleased]
 
+### Security
+- **Sign-in** — password attempts are now really limited (10 per hour per email, cleared on success). The previous limiter's result was ignored. New accounts need 8 characters or more, legacy plaintext passwords are erased once hashed, and account creation can no longer return an existing account.
+- **Environment** — `.env` is no longer tracked. `.env.production` holds only the public Convex URL. Every secret that was ever committed must be rotated.
+- **Headers** — geolocation is allowed for the site itself again; it was blocked, which broke location for prayer times and Qibla.
+
 ### Added
 - **Hybrid query classifier (Fanar-Sadiq)** — Two-tier intent classifier based on Abbas et al. (2026). Tier 1: LLM primary classifier prompts Fanar to output structured JSON (intent, confidence, rationale, subquestions, retrieval flag) across 9 intent types. Tier 2: Embedding-based fallback using cosine similarity with 56 prototype examples when LLM fails or confidence < 0.5. Keyword fast-path handles greetings instantly with no model call. Updated `convex/intentClassifier.ts` (full rewrite), `convex/tools.ts` (confidence-aware prompt builders), `convex/llm.ts` (async classifier integration).
 - **Confidence-based abstention** — When classifier confidence is low (< 0.6), the system prompt injects an extra "LOW CONFIDENCE" section that forces the LLM to apply the Silence Rule aggressively and say "I don't know" rather than guess. Applies to fiqh rulings, Quran retrieval, and general Islamic knowledge.
