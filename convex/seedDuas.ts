@@ -1,4 +1,5 @@
 import { mutation } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 
 const loc = (en: string, fr: string) => ({ en, fr });
 
@@ -159,7 +160,7 @@ export const seedDuas = mutation({
       .first();
     if (existing) return { seeded: false, message: "Data already seeded." };
 
-    const catIds: string[] = [];
+    const catIds: Id<"duaCategories">[] = [];
     for (const cat of DUA_CATEGORIES) {
       const id = await ctx.db.insert("duaCategories", {
         name: cat.name,
@@ -167,12 +168,12 @@ export const seedDuas = mutation({
         icon: cat.icon,
         sortOrder: cat.sortOrder,
       });
-      catIds.push(id as string);
+      catIds.push(id);
     }
 
     for (const dua of DUAS) {
       await ctx.db.insert("duas", {
-        categoryId: catIds[dua.catIdx] as any,
+        categoryId: catIds[dua.catIdx],
         title: dua.title,
         arabicText: dua.arabicText,
         transliteration: dua.transliteration,
@@ -182,7 +183,7 @@ export const seedDuas = mutation({
       });
     }
 
-    const azkarCatIds: string[] = [];
+    const azkarCatIds: Id<"azkarCategories">[] = [];
     for (const cat of AZKAR_CATEGORIES) {
       const id = await ctx.db.insert("azkarCategories", {
         name: cat.name,
@@ -190,12 +191,12 @@ export const seedDuas = mutation({
         type: cat.type,
         sortOrder: cat.sortOrder,
       });
-      azkarCatIds.push(id as string);
+      azkarCatIds.push(id);
     }
 
     for (const zikr of AZKAR) {
       await ctx.db.insert("azkar", {
-        categoryId: azkarCatIds[zikr.catIdx] as any,
+        categoryId: azkarCatIds[zikr.catIdx],
         arabicText: zikr.arabicText,
         transliteration: zikr.transliteration,
         translation: zikr.translation,

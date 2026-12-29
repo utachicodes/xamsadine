@@ -1,9 +1,10 @@
-import { query } from "./_generated/server";
+import { QueryCtx, query } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { getCurrentUser } from "./authz";
 
 export const dashboard = query({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx: QueryCtx) => {
     // Authorization is derived solely from the authenticated session. Never
     // trust a client-supplied email as an identity (that was an auth bypass).
     const user = await getCurrentUser(ctx);
@@ -28,31 +29,32 @@ export const dashboard = query({
     const activeUsers = new Set(
       allActivity
         .filter((a) => a.createdAt >= sevenDaysAgo)
-        .map((a) => a.userId)
+        .map((a) => a.userId),
     ).size;
 
     const todayQueries = allActivity.filter(
-      (a) => a.activityType === "chat_query" && a.createdAt >= todayMs
+      (a) => a.activityType === "chat_query" && a.createdAt >= todayMs,
     ).length;
 
     const totalQueries = allActivity.filter(
-      (a) => a.activityType === "chat_query"
+      (a) => a.activityType === "chat_query",
     ).length;
 
-    const adminUsers = (totalUsers as any[]).filter(
-      (u: any) => u.role === "admin" || u.role === "system"
+    const adminUsers = totalUsers.filter(
+      (u: Doc<"users">) => u.role === "admin" || u.role === "system",
     ).length;
 
-    const newUsersToday = (totalUsers as any[]).filter(
-      (u: any) => u._creationTime >= todayMs
+    const newUsersToday = totalUsers.filter(
+      (u: Doc<"users">) => u._creationTime >= todayMs,
     ).length;
 
-    const paidSubscribers = (totalUsers as any[]).filter(
-      (u: any) => u.subscriptionTier === "student" || u.subscriptionTier === "pro"
+    const paidSubscribers = totalUsers.filter(
+      (u: Doc<"users">) =>
+        u.subscriptionTier === "student" || u.subscriptionTier === "pro",
     ).length;
 
     const payments = allActivity.filter(
-      (a) => a.activityType === "payment_completed"
+      (a) => a.activityType === "payment_completed",
     );
     const totalRevenue = payments.reduce((sum, p) => {
       const meta = p.metadata as Record<string, unknown> | undefined;
@@ -77,12 +79,14 @@ export const dashboard = query({
       paidSubscribers,
       totalRevenue,
       revenueThisMonth,
-      recentActivity: recentActivity.map((a: any) => ({
-        _id: a._id,
-        userId: a.userId,
-        activityType: a.activityType,
-        createdAt: a.createdAt,
-      })),
+      recentActivity: recentActivity.map(
+        (a: Doc<"userActivity">) => ({
+          _id: a._id,
+          userId: a.userId,
+          activityType: a.activityType,
+          createdAt: a.createdAt,
+        }),
+      ),
     };
   },
 });

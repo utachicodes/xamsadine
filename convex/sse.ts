@@ -8,7 +8,9 @@ export function extractDeltaContent(line: string): string | null {
   const payload = trimmed.slice(5).trim();
   if (payload === "" || payload === "[DONE]") return null;
   try {
-    const j: any = JSON.parse(payload);
+    const j = JSON.parse(payload) as {
+      choices?: Array<{ delta?: { content?: string } }>;
+    };
     const content = j?.choices?.[0]?.delta?.content;
     return typeof content === "string" ? content : null;
   } catch {

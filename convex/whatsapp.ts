@@ -98,7 +98,7 @@ export const whatsappHttpAction = httpAction(async (ctx, req) => {
     );
   }
 
-  const results: any[] = await ctx.runAction(internal.rag.searchInternal, {
+  const results = await ctx.runAction(internal.rag.searchInternal, {
     query: bodyText,
     topK: 3,
   });
@@ -112,7 +112,7 @@ export const whatsappHttpAction = httpAction(async (ctx, req) => {
   }
 
   const parts = results.map((r, i) => {
-    const label = r.source ?? r.category ?? "Source";
+    const label = r.category || "Source";
     const excerpt = String(r.content ?? "").replace(/\s+/g, " ").trim().slice(0, 450);
     return `[${i + 1}] ${label}: ${excerpt}`;
   });

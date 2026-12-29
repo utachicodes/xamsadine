@@ -1,8 +1,18 @@
-import { action, internalAction, internalQuery, mutation, query } from "./_generated/server";
+import {
+  action,
+  internalAction,
+  internalQuery,
+  mutation,
+  query,
+  type QueryCtx,
+} from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
-import { getCurrentUserOrThrow, requireStaff } from "./authz";
+import { getCurrentUserOrThrow, requireStaff, type AuthzCtx } from "./authz";
 import type { Doc, Id } from "./_generated/dataModel";
+
+/** Context slice with just `runQuery` — satisfied by action, query, and mutation contexts. */
+type RunQueryable = Pick<AuthzCtx, "runQuery">;
 
 const MAX_TITLE_LEN = 500;
 const MAX_CONTENT_LEN = 500_000; // 500 KB of plain text
@@ -17,7 +27,7 @@ export const upsertDocument = action({
     storageId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args): Promise<{ docId: Id<"ragDocuments">; chunkCount: number }> => {
-    const user = await requireStaff(ctx as any);
+    const user = await requireStaff(ctx);
 
     if (args.title.length > MAX_TITLE_LEN)
       throw new ConvexError(`Title must be ${MAX_TITLE_LEN} characters or fewer.`);
@@ -131,7 +141,7 @@ function countWord(haystack: string, term: string): number {
   return n;
 }
 
-async function doSearch(ctx: any, args: { query: string; category?: string; topK?: number }): Promise<Array<Doc<"ragChunks"> & { score: number }>> {
+async function doSearch(ctx: RunQueryable, args: { query: string; category?: string; topK?: number }): Promise<Array<Doc<"ragChunks"> & { score: number }>> {
     const topK = args.topK ?? 5;
     const qNorm = normalize(args.query);
     const qWords = qNorm
@@ -155,7 +165,7 @@ async function doSearch(ctx: any, args: { query: string; category?: string; topK
     });
 
     const scored = chunks
-      .map((chunk: any) => {
+      .map((chunk: Doc<"ragChunks">) => {
         const cNorm = normalize(chunk.content);
         let coverage = 0; // how many distinct query concepts appear
         let freq = 0; // total matched-term occurrences
@@ -176,10 +186,14 @@ async function doSearch(ctx: any, args: { query: string; category?: string; topK
         const score = coverage * 100 + freq + exact * 50;
         return { ...chunk, score, coverage };
       })
-      .filter((c: any) => c.coverage > 0)
-      .sort((a: any, b: any) => b.score - a.score)
+      .filter((c) => c.coverage > 0)
+      .sort((a, b) => b.score - a.score)
       .slice(0, topK)
-      .map(({ coverage, ...rest }: any) => rest);
+      .map((item) => {
+        const rest = { ...item };
+        delete (rest as { coverage?: number }).coverage;
+        return rest;
+      });
 
     return scored;
 }
@@ -209,10 +223,10 @@ export const searchInternal = internalAction({
   handler: async (ctx, args) => doSearch(ctx, args),
 });
 
-async function doListDocuments(ctx: any, category?: string) {
+async function doListDocuments(ctx: QueryCtx, category?: string) {
   if (category) {
     return ctx.db.query("ragDocuments")
-      .withIndex("category", (idx: any) => idx.eq("category", category))
+      .withIndex("category", (idx) => idx.eq("category", category))
       .order("desc")
       .take(50);
   }

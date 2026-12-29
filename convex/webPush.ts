@@ -51,16 +51,17 @@ export const sendPush = internalAction({
         payload,
         { TTL: 60 * 60 * 24 }
       );
-    } catch (err: any) {
-      if (err.statusCode === 410 || err.statusCode === 404) {
+    } catch (err) {
+      const pushErr = err as { statusCode?: number; body?: string };
+      if (pushErr.statusCode === 410 || pushErr.statusCode === 404) {
         await ctx.runMutation(internal.notifications.removeSubscriptionByEndpoint, {
           endpoint: args.endpoint,
         });
       } else {
         console.error(
           "[webPush] sendNotification error:",
-          err.statusCode,
-          err.body?.slice?.(0, 200)
+          pushErr.statusCode,
+          pushErr.body?.slice?.(0, 200)
         );
       }
     }
