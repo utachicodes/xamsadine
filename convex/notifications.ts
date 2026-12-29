@@ -1,9 +1,10 @@
 import { mutation, internalMutation, internalQuery, query, internalAction, action } from "./_generated/server";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 import { getCurrentUserOrThrow } from "./authz";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { Coordinates, CalculationMethod, PrayerTimes } from "adhan";
+import { nextDailyRun, prayersBetween, type PrayerKey } from "./lib/prayerSchedule";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -34,45 +35,19 @@ function getUtcOffsetMs(timezone: string): number {
   return localMs - now.getTime(); // positive = UTC+
 }
 
-function getPrayerTimesUtc(
-  lat: number,
-  lng: number,
-  timezone: string,
-  method: string
-) {
-  const now = new Date();
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: timezone,
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const get = (t: string) =>
-    parseInt(parts.find((p) => p.type === t)?.value ?? "0");
-  const localDate = new Date(get("year"), get("month") - 1, get("day"));
+const PRAYER_LABELS: Record<PrayerKey, string> = {
+  fajr: "Fajr",
+  dhuhr: "Dhuhr",
+  asr: "Asr",
+  maghrib: "Maghrib",
+  isha: "Isha",
+};
 
-  const coords = new Coordinates(lat, lng);
-  const params =
-    method === "ISNA"
-      ? CalculationMethod.NorthAmerica()
-      : method === "Egypt"
-      ? CalculationMethod.Egyptian()
-      : method === "Karachi"
-      ? CalculationMethod.Karachi()
-      : method === "UmmAlQura"
-      ? CalculationMethod.UmmAlQura()
-      : CalculationMethod.MuslimWorldLeague();
-
-  const pt = new PrayerTimes(coords, localDate, params);
-  const offset = getUtcOffsetMs(timezone);
-
-  return {
-    fajr: pt.fajr.getTime() - offset,
-    dhuhr: pt.dhuhr.getTime() - offset,
-    asr: pt.asr.getTime() - offset,
-    maghrib: pt.maghrib.getTime() - offset,
-    isha: pt.isha.getTime() - offset,
-  };
+/** The prayers this person wants to hear about between two instants. */
+function prayersToSend(s: Doc<"notificationSettings">, from: number, until: number) {
+  if (s.latitude === undefined || s.longitude === undefined || !s.timezone) return [];
+  const place = { latitude: s.latitude, longitude: s.longitude, timezone: s.timezone, method: s.calculationMethod };
+  return prayersBetween(place, from, until).filter(({ key }) => s[`${key}Enabled`] !== false);
 }
 
 /** Parse "HH:MM" and return the UTC ms timestamp for that time today in the
@@ -310,30 +285,14 @@ export const scheduleForToday = action({
     const now = Date.now();
 
     // Prayer times
-    if (settings.prayerEnabled && settings.latitude && settings.longitude && settings.timezone) {
-      const times = getPrayerTimesUtc(
-        settings.latitude,
-        settings.longitude,
-        settings.timezone,
-        settings.calculationMethod ?? "MuslimWorldLeague"
-      );
-      const prayers = [
-        { key: "fajr",    enabled: settings.fajrEnabled    !== false, label: "Fajr" },
-        { key: "dhuhr",   enabled: settings.dhuhrEnabled   !== false, label: "Dhuhr" },
-        { key: "asr",     enabled: settings.asrEnabled     !== false, label: "Asr" },
-        { key: "maghrib", enabled: settings.maghribEnabled !== false, label: "Maghrib" },
-        { key: "isha",    enabled: settings.ishaEnabled    !== false, label: "Isha" },
-      ];
-      for (const p of prayers) {
-        if (!p.enabled) continue;
-        const t = times[p.key as keyof typeof times];
-        if (t > now) {
-          await ctx.scheduler.runAt(t, internal.notifications.deliverPrayerPush, {
-            userId,
-            prayerName: p.key,
-            prayerLabel: p.label,
-          });
-        }
+    if (settings.prayerEnabled) {
+      // The daily job covers everything after its next run.
+      for (const { key, at } of prayersToSend(settings, now, nextDailyRun(now))) {
+        await ctx.scheduler.runAt(at, internal.notifications.deliverPrayerPush, {
+          userId,
+          prayerName: key,
+          prayerLabel: PRAYER_LABELS[key],
+        });
       }
     }
 
@@ -415,64 +374,20 @@ export const scheduleDailyPrayerNotifications = internalAction({
     );
 
     for (const s of settings) {
-      if (!s.latitude || !s.longitude || !s.timezone) continue;
-
       const subs = await ctx.runQuery(
         internal.notifications._getSubscriptionsForUser,
         { userId: s.userId }
       );
       if (subs.length === 0) continue;
 
-      const times = getPrayerTimesUtc(
-        s.latitude,
-        s.longitude,
-        s.timezone,
-        s.calculationMethod ?? "MuslimWorldLeague"
-      );
-      const now = Date.now();
-
-      const prayers = [
-        {
-          key: "fajr",
-          enabled: s.fajrEnabled !== false,
-          label: "Fajr",
-        },
-        {
-          key: "dhuhr",
-          enabled: s.dhuhrEnabled !== false,
-          label: "Dhuhr",
-        },
-        {
-          key: "asr",
-          enabled: s.asrEnabled !== false,
-          label: "Asr",
-        },
-        {
-          key: "maghrib",
-          enabled: s.maghribEnabled !== false,
-          label: "Maghrib",
-        },
-        {
-          key: "isha",
-          enabled: s.ishaEnabled !== false,
-          label: "Isha",
-        },
-      ];
-
-      for (const prayer of prayers) {
-        if (!prayer.enabled) continue;
-        const t = times[prayer.key as keyof typeof times];
-        if (t > now) {
-          await ctx.scheduler.runAt(
-            t,
-            internal.notifications.deliverPrayerPush,
-            {
-              userId: s.userId,
-              prayerName: prayer.key,
-              prayerLabel: prayer.label,
-            }
-          );
-        }
+      // From the job's planned time, so that a late start skips nothing.
+      const until = nextDailyRun(Date.now());
+      for (const { key, at } of prayersToSend(s, until - 24 * 60 * 60 * 1000, until)) {
+        await ctx.scheduler.runAt(at, internal.notifications.deliverPrayerPush, {
+          userId: s.userId,
+          prayerName: key,
+          prayerLabel: PRAYER_LABELS[key],
+        });
       }
     }
   },
