@@ -64,6 +64,8 @@ const LiveCourse      = lazy(() => import("./pages/teaching/Course"));
 const ScholarProfile  = lazy(() => import("./pages/teaching/Scholar"));
 const MyCourses       = lazy(() => import("./pages/teaching/MyCourses"));
 const Teach           = lazy(() => import("./pages/teaching/Teach"));
+const Consultations   = lazy(() => import("./pages/teaching/Consultations"));
+const Call            = lazy(() => import("./pages/teaching/Call"));
 const ManageTeaching  = lazy(() => import("./pages/admin/ManageTeaching"));
 
 // ── Admin (lazy — regular users never load these) ────────────────────────────
@@ -134,6 +136,7 @@ const App = () => {
                         <Route path=":lang?/guest-chat"   element={<div className="h-[100dvh]"><ChatInterface guest /></div>} />
                         <Route path=":lang?/live-courses"           element={<TeachingLayout><LiveCourses /></TeachingLayout>} />
                         <Route path=":lang?/live-courses/:courseId" element={<TeachingLayout><LiveCourse /></TeachingLayout>} />
+                        <Route path=":lang?/consultations"          element={<TeachingLayout><Consultations /></TeachingLayout>} />
                         <Route path=":lang?/scholars/:scholarId"    element={<TeachingLayout><ScholarProfile /></TeachingLayout>} />
                         <Route path=":lang?/login"   element={<Login />} />
                         <Route path=":lang?/signup"  element={<Signup />} />
@@ -160,6 +163,7 @@ const App = () => {
                         <Route path=":lang?/classes"      element={<ProtectedRoute><DashboardLayout><Classes /></DashboardLayout></ProtectedRoute>} />
 
                         <Route path=":lang?/my-courses"  element={<ProtectedRoute><DashboardLayout><MyCourses /></DashboardLayout></ProtectedRoute>} />
+                        <Route path=":lang?/call/:sessionId" element={<ProtectedRoute><DashboardLayout><Call /></DashboardLayout></ProtectedRoute>} />
                         <Route path=":lang?/teach"       element={<ProtectedRoute><DashboardLayout><Teach /></DashboardLayout></ProtectedRoute>} />
 
                         {/* ── Admin ── */}

@@ -20,6 +20,7 @@ import {
   Compass,
   Video,
   Presentation,
+  MessagesSquare,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/auth/AuthContext';
@@ -62,6 +63,7 @@ const ALL_SECTIONS: NavSection[] = [
       { icon: Calendar, label: { en: 'Events', fr: 'Événements', ar: 'الفعاليات' }, path: '/events' },
       { icon: GraduationCap, label: { en: 'Classes', fr: 'Cours', ar: 'الحصص' }, path: '/classes' },
       { icon: Video, label: { en: 'Live courses', fr: 'Cours en direct' }, path: '/live-courses' },
+      { icon: MessagesSquare, label: { en: 'Consultations', fr: 'Consultations', ar: 'استشارات' }, path: '/consultations' },
       { icon: Presentation, label: { en: 'Teach', fr: 'Enseigner' }, path: '/teach' },
     ],
   },

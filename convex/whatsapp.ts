@@ -62,11 +62,8 @@ export const whatsappHttpAction = httpAction(async (ctx, req) => {
     return twiml("XamSaDine on WhatsApp is not configured yet.", 503);
   }
 
-  const form = await req.formData();
-  const params: Record<string, string> = {};
-  for (const [k, v] of form.entries()) {
-    if (typeof v === "string") params[k] = v;
-  }
+  // Twilio posts application/x-www-form-urlencoded.
+  const params = Object.fromEntries(new URLSearchParams(await req.text()));
 
   const valid = await verifyTwilioSignature(
     authToken,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  cleanMeetingUrl,
+  bookableUntil,
   cleanPhone,
   cleanReference,
   referenceKey,
@@ -14,29 +14,12 @@ describe('teaching rules', () => {
     expect(splitFee(0, 3000)).toEqual({ platformFeeXof: 0, scholarNetXof: 0 });
   });
 
-  it('accepts https links on known meeting services only', () => {
-    for (const ok of [
-      'https://meet.google.com/abc-defg-hij',
-      'https://us02web.zoom.us/j/123456?pwd=x',
-      'https://meet.jit.si/xamsadine-fiqh',
-      'https://teams.microsoft.com/l/meetup-join/x',
-    ]) {
-      expect(cleanMeetingUrl(ok), ok).not.toBeNull();
-    }
-    for (const bad of [
-      'http://meet.google.com/abc',
-      'javascript:alert(1)',
-      'https://wa.me/221770000000',
-      'https://t.me/someone',
-      'https://evilzoom.us/j/1',
-      'https://zoom.us.evil.example/j/1',
-      'https://user:pass@zoom.us/j/1',
-      'https://zoom.us:8443/j/1',
-      'https://zoom.us@evil.example/',
-      'not a link',
-    ]) {
-      expect(cleanMeetingUrl(bad), bad).toBeNull();
-    }
+  it('closes paid consultation slots early enough for an admin to check the payment', () => {
+    const startsAt = 1_800_000_000_000;
+    const hours = (n: number) => n * 60 * 60 * 1000;
+    expect(bookableUntil('course', 5000, startsAt)).toBe(startsAt);
+    expect(bookableUntil('consultation', 5000, startsAt)).toBe(startsAt - hours(12));
+    expect(bookableUntil('consultation', 0, startsAt)).toBe(startsAt - hours(0.25));
   });
 
   it('normalises phone numbers and receipt numbers', () => {

@@ -547,8 +547,11 @@ const schema = defineSchema({
     reviewNote: v.optional(v.string()),
   }).index("userId", ["userId"]),
 
+  // A "consultation" is a one-place course with a single session: bookings,
+  // payments, refunds and payouts are the same code for both kinds.
   courses: defineTable({
     scholarId: v.id("scholars"),
+    kind: v.union(v.literal("course"), v.literal("consultation")),
     title: v.string(),
     description: v.string(),
     subject: v.string(),
@@ -560,18 +563,34 @@ const schema = defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
   })
-    .index("scholarId", ["scholarId"])
-    .index("status", ["status"]),
+    .index("scholarId_kind", ["scholarId", "kind"])
+    .index("kind_status", ["kind", "status"]),
 
-  // meetingUrl is a secret: see teaching/courses.view for who receives it.
+  // Sessions run inside the app: see teaching/calls.ts.
   liveSessions: defineTable({
     courseId: v.id("courses"),
+    scholarId: v.id("scholars"),
+    kind: v.union(v.literal("course"), v.literal("consultation")),
     title: v.string(),
     startsAt: v.number(),
     durationMinutes: v.number(),
-    meetingUrl: v.string(),
     cancelled: v.boolean(),
-  }).index("courseId_startsAt", ["courseId", "startsAt"]),
+  })
+    .index("courseId_startsAt", ["courseId", "startsAt"])
+    .index("scholarId_startsAt", ["scholarId", "startsAt"])
+    .index("kind_startsAt", ["kind", "startsAt"]),
+
+  // Created when the teacher first opens the call. mediaKey encrypts the audio
+  // and video; only teaching/calls.join hands it out. Kept out of liveSessions
+  // so that no other query can return it by accident.
+  callRooms: defineTable({
+    sessionId: v.id("liveSessions"),
+    roomName: v.string(),
+    mediaKey: v.string(),
+    startedAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
+    removed: v.array(v.id("enrolments")),
+  }).index("sessionId", ["sessionId"]),
 
   enrolments: defineTable({
     courseId: v.id("courses"),
@@ -582,6 +601,7 @@ const schema = defineSchema({
     childFirstName: v.optional(v.string()),
     childBirthYear: v.optional(v.number()),
     consentAt: v.number(), // adult self-attestation or guardian consent
+    bookingNote: v.optional(v.string()), // consultations: only the scholar reads it
     status: v.union(
       v.literal("awaiting_payment"),
       v.literal("confirmed"),

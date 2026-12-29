@@ -32,6 +32,10 @@ const META: Record<string, Meta> = {
     en: { title: 'Live courses with scholars — XamSaDine', desc: 'Learn the Quran and Islamic sciences online, live, with teachers reviewed by the XamSaDine team.' },
     fr: { title: 'Cours en direct avec des enseignants — XamSaDine', desc: 'Apprenez le Coran et les sciences islamiques en ligne, en direct, avec des enseignants examinés par l’équipe XamSaDine.' },
   },
+  '/consultations': {
+    en: { title: 'Private consultations with scholars — XamSaDine', desc: 'Book a private, encrypted video or audio call with a teacher reviewed by the XamSaDine team.' },
+    fr: { title: 'Consultations privées avec des enseignants — XamSaDine', desc: 'Réservez un appel vidéo ou audio privé et chiffré avec un enseignant examiné par l’équipe XamSaDine.' },
+  },
   '/faq': {
     en: { title: 'FAQ — XamSaDine', desc: 'How the Council answers, sources and methodology, quotas, languages and privacy — frequently asked questions.' },
     fr: { title: 'FAQ — XamSaDine', desc: 'Comment le Conseil répond, sources et méthodologie, quotas, langues et confidentialité — questions fréquentes.' },

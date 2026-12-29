@@ -4,6 +4,7 @@ import { mutation, query, type MutationCtx } from "../_generated/server";
 import { rateLimiter } from "../rateLimiter";
 import {
   audit,
+  bookableSessionOf,
   getSettings,
   nextSessionOf,
   publicScholar,
@@ -13,18 +14,23 @@ import {
   sessionsOf,
   viewer,
 } from "./access";
+import { recheckCalls } from "./calls";
+import { hasOverlap } from "./consultations";
 import { fail } from "./errors";
 import {
-  cleanMeetingUrl,
+  bookableUntil,
+  callWindow,
   cleanText,
   isWholeNumberBetween,
   MAX_CAPACITY,
   MAX_COURSES_PER_SCHOLAR,
   MAX_PRICE_XOF,
+  MAX_SESSION_MINUTES,
   MAX_SESSIONS_PER_COURSE,
   SUBJECTS,
   TEACHING_LANGUAGES,
 } from "./model";
+import { notifyLearners, scheduleReminder } from "./notify";
 
 const courseArgs = {
   title: v.string(),
@@ -40,7 +46,6 @@ const sessionArgs = {
   title: v.string(),
   startsAt: v.number(),
   durationMinutes: v.number(),
-  meetingUrl: v.string(),
 };
 
 function cleanCourse(args: {
@@ -57,14 +62,13 @@ function cleanCourse(args: {
   };
 }
 
-function cleanSession(args: { title: string; startsAt: number; durationMinutes: number; meetingUrl: string }) {
+function cleanSession(args: { title: string; startsAt: number; durationMinutes: number }) {
   if (!Number.isFinite(args.startsAt) || args.startsAt <= Date.now()) fail("invalid_input", "startsAt");
-  if (!isWholeNumberBetween(args.durationMinutes, 15, 240)) fail("invalid_input", "durationMinutes");
+  if (!isWholeNumberBetween(args.durationMinutes, 15, MAX_SESSION_MINUTES)) fail("invalid_input", "durationMinutes");
   return {
     title: cleanText(args.title, 2, 120) ?? fail("invalid_input", "sessionTitle"),
     startsAt: args.startsAt,
     durationMinutes: args.durationMinutes,
-    meetingUrl: cleanMeetingUrl(args.meetingUrl) ?? fail("invalid_meeting_url"),
   };
 }
 
@@ -72,9 +76,10 @@ async function limitWrites(ctx: MutationCtx, userId: Id<"users">) {
   await rateLimiter.limit(ctx, "teachingCourseWrite", { key: userId, throws: true });
 }
 
-/** A suspended course is frozen until an admin reinstates it. */
+/** A suspended course is frozen; consultations are managed in consultations.ts. */
 async function requireEditableCourse(ctx: MutationCtx, courseId: Id<"courses">) {
   const owned = await requireOwnCourse(ctx, courseId);
+  if (owned.course.kind !== "course") fail("not_found");
   if (owned.course.status === "suspended") fail("course_unavailable");
   await limitWrites(ctx, owned.user._id);
   return owned;
@@ -88,7 +93,7 @@ export const create = mutation({
     const text = cleanCourse(args);
     const existing = await ctx.db
       .query("courses")
-      .withIndex("scholarId", (q) => q.eq("scholarId", scholar._id))
+      .withIndex("scholarId_kind", (q) => q.eq("scholarId", scholar._id).eq("kind", "course"))
       .collect();
     if (existing.length >= MAX_COURSES_PER_SCHOLAR) fail("limit_reached");
     const now = Date.now();
@@ -96,6 +101,7 @@ export const create = mutation({
       ...args,
       ...text,
       scholarId: scholar._id,
+      kind: "course",
       status: "draft",
       createdAt: now,
       updatedAt: now,
@@ -138,10 +144,19 @@ export const archive = mutation({
 export const addSession = mutation({
   args: { courseId: v.id("courses"), ...sessionArgs },
   handler: async (ctx, { courseId, ...args }) => {
-    await requireEditableCourse(ctx, courseId);
+    const { scholar } = await requireEditableCourse(ctx, courseId);
     const session = cleanSession(args);
     if ((await sessionsOf(ctx, courseId)).length >= MAX_SESSIONS_PER_COURSE) fail("limit_reached");
-    return await ctx.db.insert("liveSessions", { ...session, courseId, cancelled: false });
+    if (await hasOverlap(ctx, scholar._id, session.startsAt, session.durationMinutes)) fail("slot_overlap");
+    const _id = await ctx.db.insert("liveSessions", {
+      ...session,
+      courseId,
+      scholarId: scholar._id,
+      kind: "course",
+      cancelled: false,
+    });
+    await scheduleReminder(ctx, { _id, ...session });
+    return _id;
   },
 });
 
@@ -150,8 +165,14 @@ export const updateSession = mutation({
   handler: async (ctx, { sessionId, ...args }) => {
     const session = await ctx.db.get(sessionId);
     if (!session) fail("not_found");
-    await requireEditableCourse(ctx, session.courseId);
-    await ctx.db.patch(sessionId, cleanSession(args));
+    const { scholar } = await requireEditableCourse(ctx, session.courseId);
+    const next = cleanSession(args);
+    if (await hasOverlap(ctx, scholar._id, next.startsAt, next.durationMinutes, sessionId)) fail("slot_overlap");
+    await ctx.db.patch(sessionId, next);
+    if (next.startsAt !== session.startsAt) {
+      await scheduleReminder(ctx, { _id: sessionId, ...next });
+      await notifyLearners(ctx, session.courseId, "rescheduled", `/live-courses/${session.courseId}`);
+    }
   },
 });
 
@@ -161,7 +182,10 @@ export const cancelSession = mutation({
     const session = await ctx.db.get(sessionId);
     if (!session) fail("not_found");
     await requireEditableCourse(ctx, session.courseId);
+    if (session.cancelled) return;
     await ctx.db.patch(sessionId, { cancelled: true });
+    await notifyLearners(ctx, session.courseId, "cancelled", `/live-courses/${session.courseId}`);
+    await recheckCalls(ctx, session.courseId);
   },
 });
 
@@ -172,7 +196,7 @@ export const catalog = query({
     const now = Date.now();
     const courses = await ctx.db
       .query("courses")
-      .withIndex("status", (q) => q.eq("status", "published"))
+      .withIndex("kind_status", (q) => q.eq("kind", "course").eq("status", "published"))
       .order("desc")
       .take(100);
 
@@ -200,9 +224,8 @@ export const catalog = query({
 });
 
 /**
- * One course as the caller may see it. Meeting links are attached to sessions
- * only for a signed-in account with a confirmed enrolment, while the course and
- * its scholar are in good standing.
+ * One course as the caller may see it. `canJoin` marks the sessions whose call
+ * this account may enter; teaching/calls.ts checks again when they do.
  */
 export const view = query({
   args: { courseId: v.string() },
@@ -225,8 +248,8 @@ export const view = query({
     const enrolled = mine.some((e) => e.status !== "cancelled");
     if (!listed && !isOwner && !enrolled) return null;
 
-    const linksOpen =
-      mine.some((e) => e.status === "confirmed") &&
+    const mayJoin =
+      (isOwner || mine.some((e) => e.status === "confirmed")) &&
       scholar.status === "approved" &&
       (course.status === "published" || course.status === "archived");
 
@@ -236,7 +259,8 @@ export const view = query({
       startsAt: s.startsAt,
       durationMinutes: s.durationMinutes,
       cancelled: s.cancelled,
-      meetingUrl: linksOpen && !s.cancelled ? s.meetingUrl : null,
+      canJoin: mayJoin && !s.cancelled,
+      ...callWindow(s),
     }));
 
     const myEnrolments = [];
@@ -251,6 +275,8 @@ export const view = query({
         status: e.status,
         learnerKind: e.learnerKind,
         childFirstName: e.childFirstName ?? null,
+        bookingNote: e.bookingNote ?? null,
+        holdUntil: e.status === "awaiting_payment" ? e.holdUntil : null,
         priceXof: e.priceXof,
         payment: payment
           ? {
@@ -266,8 +292,10 @@ export const view = query({
     const { platformFeeBps, collectionAccounts } = await getSettings(ctx);
     const awaitingMoney = myEnrolments.some((e) => e.status === "awaiting_payment");
 
+    const bookable = listed ? await bookableSessionOf(ctx, course, Date.now()) : null;
     return {
       _id: course._id,
+      kind: course.kind,
       title: course.title,
       description: course.description,
       subject: course.subject,
@@ -275,7 +303,8 @@ export const view = query({
       priceXof: course.priceXof,
       openToChildren: course.openToChildren,
       status: course.status,
-      available: listed && !!(await nextSessionOf(ctx, course._id, Date.now())),
+      available: !!bookable,
+      bookableUntil: bookable ? bookableUntil(course.kind, course.priceXof, bookable.startsAt) : null,
       isOwner,
       seatsLeft: Math.max(0, course.capacity - (await seatsTaken(ctx, course._id, Date.now()))),
       platformFeeBps,

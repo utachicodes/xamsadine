@@ -30,5 +30,7 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   teachingCourseWrite: { kind: "token bucket", rate: 120, period: HOUR, capacity: 40 },
   teachingEnrol:       { kind: "token bucket", rate: 20,  period: HOUR, capacity: 8 },
   teachingPayment:     { kind: "fixed window", rate: 10,  period: HOUR },
+  callJoin:            { kind: "token bucket", rate: 60,  period: HOUR, capacity: 20 },
+  callModerate:        { kind: "token bucket", rate: 300, period: HOUR, capacity: 60 },
   teachingReport:      { kind: "fixed window", rate: 10,  period: DAY },
 });

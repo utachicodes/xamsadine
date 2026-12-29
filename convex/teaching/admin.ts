@@ -3,8 +3,10 @@
 import { v } from "convex/values";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
-import { audit, confirmedSeats, getSettings, requireTeachingAdmin, scholarOf } from "./access";
+import { audit, confirmedSeats, getSettings, requireTeachingAdmin, scholarOf, sessionsOf } from "./access";
+import { recheckCalls, recheckScholarCalls } from "./calls";
 import { fail } from "./errors";
+import { livekitServer } from "./livekit";
 import {
   cleanPhone,
   cleanReference,
@@ -12,9 +14,10 @@ import {
   isWholeNumberBetween,
   MAX_FEE_BPS,
   OPERATORS,
-  SEAT_HOLD_MS,
+  seatHoldMs,
 } from "./model";
-import { isReferenceUsed, settlePayment } from "./payments/provider";
+import { notify } from "./notify";
+import { isReferenceUsed, isTooLate, settlePayment } from "./payments/provider";
 
 const operator = v.union(...OPERATORS.map((o) => v.literal(o)));
 
@@ -50,7 +53,7 @@ export const reviewScholar = mutation({
   },
 });
 
-/** Hides all their courses and meeting links, and stops enrolments and payouts. */
+/** Hides all their courses, ends running calls, and stops enrolments and payouts. */
 export const setScholarSuspended = mutation({
   args: { scholarId: v.id("scholars"), suspended: v.boolean(), note: v.string() },
   handler: async (ctx, args) => {
@@ -65,6 +68,7 @@ export const setScholarSuspended = mutation({
       reviewNote: note,
       updatedAt: Date.now(),
     });
+    if (args.suspended) await recheckScholarCalls(ctx, scholar);
     await audit(ctx, admin._id, args.suspended ? "scholar.suspended" : "scholar.reinstated", "scholar", scholar._id, note);
   },
 });
@@ -79,6 +83,7 @@ export const setCourseSuspended = mutation({
     if (args.suspended === (course.status === "suspended")) fail("invalid_state");
     const note = requireNote(args.note);
     await ctx.db.patch(course._id, { status: args.suspended ? "suspended" : "draft", updatedAt: Date.now() });
+    if (args.suspended) await recheckCalls(ctx, course._id);
     await audit(ctx, admin._id, args.suspended ? "course.suspended" : "course.reinstated", "course", course._id, note);
   },
 });
@@ -114,7 +119,9 @@ export const rejectPayment = mutation({
     const note = requireNote(args.note);
     const now = Date.now();
     await ctx.db.patch(payment._id, { status: "rejected", decidedBy: admin._id, decidedAt: now, decisionNote: note });
-    await ctx.db.patch(payment.enrolmentId, { holdUntil: now + SEAT_HOLD_MS, updatedAt: now });
+    const course = await ctx.db.get(payment.courseId);
+    await ctx.db.patch(payment.enrolmentId, { holdUntil: now + seatHoldMs(course?.kind ?? "course"), updatedAt: now });
+    await notify(ctx, payment.userId, "payment_rejected", `/live-courses/${payment.courseId}`);
     await audit(ctx, admin._id, "payment.rejected", "payment", payment._id, note);
   },
 });
@@ -134,6 +141,7 @@ export const refundPayment = mutation({
     const now = Date.now();
     await ctx.db.patch(payment._id, { status: "refunded", decidedBy: admin._id, decidedAt: now, decisionNote: note });
     await ctx.db.patch(payment.enrolmentId, { status: "refunded", updatedAt: now });
+    await recheckCalls(ctx, payment.courseId);
     await audit(ctx, admin._id, "payment.refunded", "payment", payment._id, `${reference}: ${note}`);
   },
 });
@@ -265,7 +273,10 @@ export const overview = query({
       payments.push({
         ...p,
         courseTitle: course?.title ?? "",
-        courseAvailable: course?.status === "published",
+        courseAvailable: course?.status === "published" && !(await isTooLate(ctx, course, Date.now())),
+        // The scholar withdrew a slot that was already paid for.
+        refundDue: course?.kind === "consultation" && course.status === "archived",
+        sessionAt: course?.kind === "consultation" ? ((await sessionsOf(ctx, course._id))[0]?.startsAt ?? null) : null,
         courseFull: course ? (await confirmedSeats(ctx, course._id)) >= course.capacity : false,
         duplicateReference: p.referenceKey ? await isReferenceUsed(ctx, p.referenceKey, p._id) : false,
         payer: await contact(p.userId),
@@ -273,7 +284,11 @@ export const overview = query({
     }
 
     const courses = [];
-    for (const c of await ctx.db.query("courses").order("desc").take(200)) {
+    for (const c of await ctx.db
+      .query("courses")
+      .withIndex("kind_status", (q) => q.eq("kind", "course"))
+      .order("desc")
+      .take(200)) {
       const scholar = await ctx.db.get(c.scholarId);
       courses.push({
         _id: c._id,
@@ -301,6 +316,7 @@ export const overview = query({
 
     return {
       settings: await getSettings(ctx),
+      callsConfigured: livekitServer() !== null,
       scholars,
       payments,
       courses,

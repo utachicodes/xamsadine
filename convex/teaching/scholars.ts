@@ -5,6 +5,7 @@ import {
   audit,
   enrolmentsOfCourse,
   getSettings,
+  learnerFirstName,
   ownProfile,
   publicScholar,
   requireUser,
@@ -13,7 +14,7 @@ import {
   viewer,
 } from "./access";
 import { fail } from "./errors";
-import { ageFromBirthYear, cleanPhone, cleanText, SUBJECTS, TEACHING_LANGUAGES } from "./model";
+import { ageFromBirthYear, callWindow, cleanPhone, cleanText, SUBJECTS, TEACHING_LANGUAGES } from "./model";
 
 const subject = v.union(...SUBJECTS.map((s) => v.literal(s)));
 const teachingLanguage = v.union(...TEACHING_LANGUAGES.map((l) => v.literal(l)));
@@ -106,7 +107,7 @@ export const profile = query({
     if (!scholar || scholar.status !== "approved") return null;
     const courses = await ctx.db
       .query("courses")
-      .withIndex("scholarId", (q) => q.eq("scholarId", scholar._id))
+      .withIndex("scholarId_kind", (q) => q.eq("scholarId", scholar._id).eq("kind", "course"))
       .collect();
     return {
       ...publicScholar(scholar),
@@ -133,7 +134,7 @@ export const dashboard = query({
     const { platformFeeBps } = await getSettings(ctx);
     const courses = await ctx.db
       .query("courses")
-      .withIndex("scholarId", (q) => q.eq("scholarId", scholar._id))
+      .withIndex("scholarId_kind", (q) => q.eq("scholarId", scholar._id))
       .order("desc")
       .collect();
 
@@ -156,17 +157,12 @@ export const dashboard = query({
           });
         }
         if (e.status !== "confirmed") continue;
-        if (e.learnerKind === "child") {
-          learners.push({
-            enrolmentId: e._id,
-            firstName: e.childFirstName ?? "",
-            childAge: ageFromBirthYear(e.childBirthYear ?? 0, now),
-          });
-        } else {
-          const learner = await ctx.db.get(e.userId);
-          const name = (learner?.fullName ?? learner?.name ?? "").split("@")[0].trim().split(/\s+/)[0];
-          learners.push({ enrolmentId: e._id, firstName: name, childAge: null });
-        }
+        learners.push({
+          enrolmentId: e._id,
+          firstName: await learnerFirstName(ctx, e),
+          childAge: e.learnerKind === "child" ? ageFromBirthYear(e.childBirthYear ?? 0, now) : null,
+          bookingNote: e.bookingNote ?? null,
+        });
       }
       courseViews.push({
         ...course,
@@ -175,8 +171,8 @@ export const dashboard = query({
           title: s.title,
           startsAt: s.startsAt,
           durationMinutes: s.durationMinutes,
-          meetingUrl: s.meetingUrl,
           cancelled: s.cancelled,
+          ...callWindow(s),
         })),
         learners,
         awaitingPayment: enrolments.filter((e) => e.status === "awaiting_payment" && e.holdUntil > now).length,

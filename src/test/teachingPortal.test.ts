@@ -1,119 +1,9 @@
 // @vitest-environment edge-runtime
 // Runs the real Convex functions against an in-memory backend.
-import { register as registerRateLimiter } from '@convex-dev/rate-limiter/test';
-import { convexTest } from 'convex-test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../convex/_generated/api';
 import type { Id } from '../../convex/_generated/dataModel';
-import schema from '../../convex/schema';
-
-const modules = import.meta.glob('../../convex/**/*.{ts,js}');
-
-const DAY = 24 * 60 * 60 * 1000;
-const LINK = 'https://meet.google.com/abc-defg-hij';
-
-const application = {
-  displayName: 'Oustaz Test',
-  bio: 'Enseignant du Coran depuis plusieurs années.',
-  qualifications: 'Études dans un daara, ijaza de récitation.',
-  references: 'Imam de la mosquée du quartier',
-  subjects: ['quran' as const],
-  languages: ['french' as const],
-  city: 'Dakar',
-  phone: '+221 77 000 00 00',
-  isAdult: true,
-};
-
-const courseInput = {
-  title: 'Tajwid pour débutants',
-  description: 'Apprendre les règles de base de la récitation.',
-  subject: 'tajwid' as const,
-  language: 'french' as const,
-  priceXof: 5000,
-  capacity: 10,
-  openToChildren: false,
-};
-
-const self = { kind: 'self' as const, isAdult: true };
-const child = { kind: 'child' as const, firstName: 'Awa', birthYear: new Date().getUTCFullYear() - 10, guardianConsent: true };
-
-async function setup() {
-  const t = convexTest(schema, modules);
-  registerRateLimiter(t);
-
-  const account = async (name: string, role: 'user' | 'moderator' | 'admin' = 'user') => {
-    const userId = await t.run((ctx) =>
-      ctx.db.insert('users', { name, fullName: `${name} Diop`, email: `${name}@example.test`, role }),
-    );
-    return { userId, as: t.withIdentity({ subject: `${userId}|test-session` }) };
-  };
-
-  const admin = await account('admin', 'admin');
-  const moderator = await account('moderator', 'moderator');
-  const teacher = await account('teacher');
-  const otherTeacher = await account('other');
-  const learner = await account('learner');
-  const stranger = await account('stranger');
-
-  const approve = async (who: typeof teacher) => {
-    const scholarId = await who.as.mutation(api.teaching.scholars.saveProfile, application);
-    const scholar = await who.as.query(api.teaching.scholars.me, {});
-    await admin.as.mutation(api.teaching.admin.reviewScholar, {
-      scholarId,
-      decision: 'approved',
-      note: 'Vérifié auprès de la référence.',
-      seenUpdatedAt: scholar!.updatedAt,
-    });
-    return scholarId;
-  };
-
-  const openPayments = (platformFeeBps = 0) =>
-    admin.as.mutation(api.teaching.admin.saveSettings, {
-      platformFeeBps,
-      collectionAccounts: [{ operator: 'wave', number: '+221770000001', accountName: 'Compte de test' }],
-    });
-
-  const publishCourse = async (overrides: Partial<typeof courseInput> = {}) => {
-    const courseId = await teacher.as.mutation(api.teaching.courses.create, { ...courseInput, ...overrides });
-    const sessionId = await teacher.as.mutation(api.teaching.courses.addSession, {
-      courseId,
-      title: 'Séance 1',
-      startsAt: Date.now() + DAY,
-      durationMinutes: 60,
-      meetingUrl: LINK,
-    });
-    await teacher.as.mutation(api.teaching.courses.publish, { courseId });
-    return { courseId, sessionId };
-  };
-
-  const paymentOf = async (enrolmentId: Id<'enrolments'>) =>
-    (await t.run((ctx) =>
-      ctx.db
-        .query('coursePayments')
-        .withIndex('enrolmentId', (q) => q.eq('enrolmentId', enrolmentId))
-        .unique(),
-    ))!;
-
-  const enrolAndDeclare = async (who: typeof learner, courseId: Id<'courses'>, reference: string) => {
-    const enrolmentId = await who.as.mutation(api.teaching.enrolments.enrol, { courseId, learner: self });
-    await who.as.mutation(api.teaching.enrolments.submitPayment, { enrolmentId, operator: 'wave', reference });
-    return { enrolmentId, paymentId: (await paymentOf(enrolmentId))._id };
-  };
-
-  const linksSeenBy = async (who: { as: typeof admin.as }, courseId: string) => {
-    const view = await who.as.query(api.teaching.courses.view, { courseId });
-    return view?.sessions.map((s) => s.meetingUrl).filter(Boolean) ?? [];
-  };
-
-  return {
-    t, account, admin, moderator, teacher, otherTeacher, learner, stranger,
-    approve, openPayments, publishCourse, paymentOf, enrolAndDeclare, linksSeenBy,
-  };
-}
-
-type World = Awaited<ReturnType<typeof setup>>;
-
-const code = (value: string) => ({ data: { code: value } });
+import { application, child, code, courseInput, DAY, self, setup, type World } from './teachingWorld';
 
 let w: World;
 beforeEach(async () => {
@@ -139,7 +29,7 @@ describe('every teaching mutation is behind sign-in', () => {
         createdAt: Date.now(),
       }),
     );
-    const session = { title: 'Séance', startsAt: Date.now() + DAY, durationMinutes: 60, meetingUrl: LINK };
+    const session = { title: 'Séance', startsAt: Date.now() + DAY, durationMinutes: 60 };
     const note = 'une note';
 
     const calls = {
@@ -151,6 +41,10 @@ describe('every teaching mutation is behind sign-in', () => {
       'courses.addSession': [api.teaching.courses.addSession, { courseId, ...session }],
       'courses.updateSession': [api.teaching.courses.updateSession, { sessionId, ...session }],
       'courses.cancelSession': [api.teaching.courses.cancelSession, { sessionId }],
+      'consultations.open': [api.teaching.consultations.open, { startsAt: Date.now() + DAY, count: 1, durationMinutes: 30, priceXof: 0, language: 'french' }],
+      'consultations.cancel': [api.teaching.consultations.cancel, { sessionId }],
+      'calls.end': [api.teaching.calls.end, { sessionId }],
+      'calls.remove': [api.teaching.calls.remove, { sessionId, enrolmentId }],
       'enrolments.enrol': [api.teaching.enrolments.enrol, { courseId, learner: self }],
       'enrolments.submitPayment': [api.teaching.enrolments.submitPayment, { enrolmentId, operator: 'wave', reference: 'REF-9' }],
       'enrolments.cancel': [api.teaching.enrolments.cancel, { enrolmentId }],
@@ -171,7 +65,8 @@ describe('every teaching mutation is behind sign-in', () => {
     for (const [path, load] of Object.entries(import.meta.glob('../../convex/teaching/**/*.ts'))) {
       const file = path.replace('../../convex/teaching/', '').replace('.ts', '');
       for (const [name, value] of Object.entries((await load()) as Record<string, unknown>)) {
-        if ((value as { isMutation?: boolean } | null)?.isMutation) exported.push(`${file}.${name}`);
+        const fn = value as { isMutation?: boolean; isPublic?: boolean } | null;
+        if (fn?.isMutation && fn.isPublic) exported.push(`${file}.${name}`);
       }
     }
     expect(Object.keys(calls).sort()).toEqual(exported.sort());
@@ -198,7 +93,7 @@ describe('every teaching mutation is behind sign-in', () => {
     await w.approve(w.teacher);
     await w.approve(w.otherTeacher);
     const { courseId, sessionId } = await w.publishCourse();
-    const session = { title: 'Séance', startsAt: Date.now() + DAY, durationMinutes: 60, meetingUrl: LINK };
+    const session = { title: 'Séance', startsAt: Date.now() + 3 * DAY, durationMinutes: 60 };
     const attempts = (as: World['teacher']['as']) => [
       () => as.mutation(api.teaching.courses.update, { courseId, ...courseInput, priceXof: 1 }),
       () => as.mutation(api.teaching.courses.publish, { courseId }),
@@ -282,11 +177,10 @@ describe('vetting', () => {
     expect(publicData).not.toContain('221770000000');
     expect(publicData).not.toContain('Imam de la mosquée');
     expect(publicData).not.toContain('Vérifié auprès');
-    expect(publicData).not.toContain(LINK);
   });
 });
 
-describe('payment and meeting links', () => {
+describe('payment and access to calls', () => {
   let courseId: Id<'courses'>;
   let scholarId: Id<'scholars'>;
   beforeEach(async () => {
@@ -295,15 +189,15 @@ describe('payment and meeting links', () => {
     courseId = (await w.publishCourse()).courseId;
   });
 
-  it('shows the link only after an admin confirms, and only to that learner', async () => {
+  it('opens the call only after an admin confirms, and only to that learner', async () => {
     const enrolmentId = await w.learner.as.mutation(api.teaching.enrolments.enrol, { courseId, learner: self });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(0);
 
     await w.learner.as.mutation(api.teaching.enrolments.submitPayment, { enrolmentId, operator: 'wave', reference: 'REF-0001' });
     // Declaring a payment does not pay.
     expect((await w.paymentOf(enrolmentId)).status).toBe('submitted');
     expect((await w.learner.as.query(api.teaching.enrolments.mine, {}))[0].status).toBe('awaiting_payment');
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(0);
 
     const paymentId = (await w.paymentOf(enrolmentId))._id;
     await expect(
@@ -311,9 +205,9 @@ describe('payment and meeting links', () => {
     ).rejects.toMatchObject(code('amount_mismatch'));
     await w.admin.as.mutation(api.teaching.admin.confirmPayment, { paymentId, receivedAmountXof: 5000 });
 
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([LINK]);
-    expect(await w.linksSeenBy(w.stranger, courseId)).toEqual([]);
-    expect(await w.linksSeenBy({ as: w.t as never }, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(1);
+    expect(await w.callsOpenTo(w.stranger, courseId)).toBe(0);
+    expect(await w.callsOpenTo({ as: w.t as never }, courseId)).toBe(0);
     await expect(
       w.admin.as.mutation(api.teaching.admin.confirmPayment, { paymentId, receivedAmountXof: 5000 }),
     ).rejects.toMatchObject(code('invalid_state'));
@@ -372,21 +266,21 @@ describe('payment and meeting links', () => {
     await w.admin.as.mutation(api.teaching.admin.confirmPayment, { paymentId, receivedAmountXof: 5000 });
   });
 
-  it('closes the link on refund, course suspension and scholar suspension', async () => {
+  it('closes the call on refund, course suspension and scholar suspension', async () => {
     const { enrolmentId, paymentId } = await w.enrolAndDeclare(w.learner, courseId, 'REF-0001');
     await w.admin.as.mutation(api.teaching.admin.confirmPayment, { paymentId, receivedAmountXof: 5000 });
     // Paid seats cannot be cancelled from the client.
     await expect(w.learner.as.mutation(api.teaching.enrolments.cancel, { enrolmentId })).rejects.toMatchObject(code('invalid_state'));
 
     await w.admin.as.mutation(api.teaching.admin.setCourseSuspended, { courseId, suspended: true, note: 'Signalement' });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(0);
     await expect(w.teacher.as.mutation(api.teaching.courses.publish, { courseId })).rejects.toMatchObject(code('course_unavailable'));
     await w.admin.as.mutation(api.teaching.admin.setCourseSuspended, { courseId, suspended: false, note: 'Levée' });
     await w.teacher.as.mutation(api.teaching.courses.publish, { courseId });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([LINK]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(1);
 
     await w.admin.as.mutation(api.teaching.admin.setScholarSuspended, { scholarId, suspended: true, note: 'Signalement' });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(0);
     expect(await w.t.query(api.teaching.courses.catalog, {})).toEqual([]);
     expect(await w.stranger.as.query(api.teaching.courses.view, { courseId })).toBeNull();
     await expect(
@@ -395,7 +289,7 @@ describe('payment and meeting links', () => {
     await w.admin.as.mutation(api.teaching.admin.setScholarSuspended, { scholarId, suspended: false, note: 'Levée' });
 
     await w.admin.as.mutation(api.teaching.admin.refundPayment, { paymentId, refundReference: 'BACK-1', note: 'Demande du parent' });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(0);
     const dashboard = await w.teacher.as.query(api.teaching.scholars.dashboard, {});
     expect(dashboard!.totals).toMatchObject({ grossXof: 0, netXof: 0, balanceXof: 0 });
     expect(dashboard!.ledger[0].status).toBe('refunded');
@@ -406,7 +300,7 @@ describe('payment and meeting links', () => {
     await w.admin.as.mutation(api.teaching.admin.confirmPayment, { paymentId: paid.paymentId, receivedAmountXof: 5000 });
     const pending = await w.enrolAndDeclare(w.stranger, courseId, 'REF-0002');
     await w.teacher.as.mutation(api.teaching.courses.archive, { courseId });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([LINK]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(1);
     await expect(
       w.admin.as.mutation(api.teaching.admin.confirmPayment, { paymentId: pending.paymentId, receivedAmountXof: 5000 }),
     ).rejects.toMatchObject(code('course_unavailable'));
@@ -415,12 +309,12 @@ describe('payment and meeting links', () => {
     });
   });
 
-  it('hides the link of a cancelled session', async () => {
+  it('hides the call of a cancelled session', async () => {
     const { paymentId } = await w.enrolAndDeclare(w.learner, courseId, 'REF-0001');
     await w.admin.as.mutation(api.teaching.admin.confirmPayment, { paymentId, receivedAmountXof: 5000 });
     const view = await w.learner.as.query(api.teaching.courses.view, { courseId });
     await w.teacher.as.mutation(api.teaching.courses.cancelSession, { sessionId: view!.sessions[0]._id });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(0);
   });
 });
 
@@ -438,7 +332,7 @@ describe('fees and earnings', () => {
     const dashboard = await w.teacher.as.query(api.teaching.scholars.dashboard, {});
     expect(dashboard!.platformFeeBps).toBe(2000);
     expect(dashboard!.ledger[0]).toMatchObject({ priceXof: 5000, feeBps: 1000, platformFeeXof: 500, scholarNetXof: 4500 });
-    expect(dashboard!.courses[0].learners).toEqual([{ enrolmentId: expect.any(String), firstName: 'learner', childAge: null }]);
+    expect(dashboard!.courses[0].learners).toEqual([{ enrolmentId: expect.any(String), firstName: 'learner', childAge: null, bookingNote: null }]);
     expect(JSON.stringify(dashboard!.courses)).not.toContain('@example.test');
 
     const payout = (amountXof: number, reference: string) =>
@@ -480,10 +374,10 @@ describe('fees and earnings', () => {
     await w.approve(w.teacher);
     const { courseId } = await w.publishCourse({ priceXof: 0 });
     const enrolmentId = await w.learner.as.mutation(api.teaching.enrolments.enrol, { courseId, learner: self });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([LINK]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(1);
     expect(await w.t.run((ctx) => ctx.db.query('coursePayments').collect())).toEqual([]);
     await w.learner.as.mutation(api.teaching.enrolments.cancel, { enrolmentId });
-    expect(await w.linksSeenBy(w.learner, courseId)).toEqual([]);
+    expect(await w.callsOpenTo(w.learner, courseId)).toBe(0);
   });
 });
 
@@ -494,7 +388,7 @@ describe('seats', () => {
     const { courseId } = await w.publishCourse({ capacity: 1 });
     // A later session keeps the course on sale after the clock jumps.
     await w.teacher.as.mutation(api.teaching.courses.addSession, {
-      courseId, title: 'Séance 2', startsAt: Date.now() + 10 * DAY, durationMinutes: 60, meetingUrl: LINK,
+      courseId, title: 'Séance 2', startsAt: Date.now() + 10 * DAY, durationMinutes: 60,
     });
     const slow = await w.learner.as.mutation(api.teaching.enrolments.enrol, { courseId, learner: self });
     const enrol = () => w.stranger.as.mutation(api.teaching.enrolments.enrol, { courseId, learner: self });
@@ -547,11 +441,8 @@ describe('seats', () => {
     await expect(w.teacher.as.mutation(api.teaching.courses.publish, { courseId })).rejects.toMatchObject(code('no_upcoming_session'));
     const session = { courseId, title: 'Séance', durationMinutes: 60 };
     await expect(
-      w.teacher.as.mutation(api.teaching.courses.addSession, { ...session, startsAt: Date.now() - 1000, meetingUrl: LINK }),
+      w.teacher.as.mutation(api.teaching.courses.addSession, { ...session, startsAt: Date.now() - 1000 }),
     ).rejects.toMatchObject(code('invalid_input'));
-    await expect(
-      w.teacher.as.mutation(api.teaching.courses.addSession, { ...session, startsAt: Date.now() + DAY, meetingUrl: 'https://wa.me/221770000000' }),
-    ).rejects.toMatchObject(code('invalid_meeting_url'));
   });
 });
 

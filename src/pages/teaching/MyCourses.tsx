@@ -11,18 +11,22 @@ export default function MyCourses() {
 
   return (
     <Page>
-      <h1 className="text-2xl font-bold text-foreground">{tr({ en: 'My courses', fr: 'Mes cours' })}</h1>
-      <Link to="/live-courses" className="text-sm underline">{tr({ en: 'Find a course', fr: 'Trouver un cours' })}</Link>
+      <h1 className="text-2xl font-bold text-foreground">{tr({ en: 'My courses and consultations', fr: 'Mes cours et consultations' })}</h1>
+      <p className="flex gap-4 text-sm">
+        <Link to="/live-courses" className="underline">{tr({ en: 'Find a course', fr: 'Trouver un cours' })}</Link>
+        <Link to="/consultations" className="underline">{tr({ en: 'Book a consultation', fr: 'Réserver une consultation' })}</Link>
+      </p>
       {!mine ? (
         <Loading />
       ) : mine.length === 0 ? (
-        <p className="text-muted-foreground">{tr({ en: 'You are not enrolled yet.', fr: 'Vous n’êtes inscrit à aucun cours.' })}</p>
+        <p className="text-muted-foreground">{tr({ en: 'Nothing booked yet.', fr: 'Aucune réservation pour le moment.' })}</p>
       ) : (
         <ul className="space-y-3">
           {mine.map((e) => (
             <li key={e._id}>
               <Link to={`/live-courses/${e.courseId}`} className="block space-y-1 rounded-xl border border-border bg-card p-4 hover:border-primary">
-                <p className="font-semibold">{e.courseTitle}{e.childFirstName && ` · ${e.childFirstName}`}</p>
+                <p className="font-semibold">{e.kind === 'consultation' ? tr({ en: 'Private consultation', fr: 'Consultation privée' }) : e.courseTitle}{e.childFirstName && ` · ${e.childFirstName}`}</p>
+                {e.next && <p className="text-sm">{tr({ en: 'Next session:', fr: 'Prochaine séance :' })} {format.date(e.next.startsAt)}</p>}
                 <p className="text-sm text-muted-foreground">{e.priceXof === 0 ? tr({ en: 'Free', fr: 'Gratuit' }) : format.money(e.priceXof)}</p>
                 <Status value={e.status !== 'awaiting_payment' ? e.status : e.paymentStatus === 'rejected' ? 'payment_rejected' : (e.paymentStatus ?? e.status)} />
               </Link>

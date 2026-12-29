@@ -1,7 +1,8 @@
 import { v } from "convex/values";
 import { mutation, query } from "../_generated/server";
 import { rateLimiter } from "../rateLimiter";
-import { audit, getSettings, nextSessionOf, requireUser, seatsTaken, viewer } from "./access";
+import { audit, bookableSessionOf, getSettings, requireUser, seatsTaken, sessionsOf, viewer } from "./access";
+import { recheckCalls } from "./calls";
 import { fail } from "./errors";
 import {
   ageFromBirthYear,
@@ -11,9 +12,10 @@ import {
   HOLD_UNTIL_DECIDED,
   isWholeNumberBetween,
   OPERATORS,
-  SEAT_HOLD_MS,
+  seatHoldMs,
   splitFee,
 } from "./model";
+import { notify } from "./notify";
 import { manualMobileMoney } from "./payments/provider";
 
 // An adult enrols themselves, or a parent/guardian enrols a child.
@@ -28,7 +30,8 @@ const learner = v.union(
 );
 
 export const enrol = mutation({
-  args: { courseId: v.id("courses"), learner },
+  // The note is for a consultation: what the person would like to talk about.
+  args: { courseId: v.id("courses"), learner, note: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     await rateLimiter.limit(ctx, "teachingEnrol", { key: user._id, throws: true });
@@ -41,7 +44,11 @@ export const enrol = mutation({
     if (scholar.userId === user._id) fail("own_course");
 
     const now = Date.now();
-    if (!(await nextSessionOf(ctx, course._id, now))) fail("course_unavailable");
+    if (!(await bookableSessionOf(ctx, course, now))) fail("course_unavailable");
+    const bookingNote =
+      course.kind === "consultation" && args.note?.trim()
+        ? (cleanText(args.note, 1, 1000) ?? fail("invalid_input", "note"))
+        : undefined;
     let learnerKey = "self";
     let child: { childFirstName: string; childBirthYear: number } | undefined;
     if (args.learner.kind === "self") {
@@ -80,9 +87,10 @@ export const enrol = mutation({
       learnerKind: args.learner.kind,
       learnerKey,
       ...child,
+      bookingNote,
       consentAt: now,
       status: free ? "confirmed" : "awaiting_payment",
-      holdUntil: now + SEAT_HOLD_MS,
+      holdUntil: now + seatHoldMs(course.kind),
       priceXof: course.priceXof,
       feeBps: platformFeeBps,
       ...splitFee(course.priceXof, platformFeeBps),
@@ -101,6 +109,8 @@ export const enrol = mutation({
         amountXof: course.priceXof,
         createdAt: now,
       });
+    } else {
+      await notify(ctx, scholar.userId, "booked", "/teach");
     }
     return enrolmentId;
   },
@@ -170,6 +180,7 @@ export const cancel = mutation({
     if (!freeSeat && !unpaid) fail("invalid_state");
 
     await ctx.db.patch(enrolmentId, { status: "cancelled", updatedAt: Date.now() });
+    await recheckCalls(ctx, enrolment.courseId);
     if (payment) {
       await ctx.db.patch(payment._id, { status: "cancelled" });
       await audit(ctx, user._id, "payment.cancelled", "payment", payment._id);
@@ -177,7 +188,7 @@ export const cancel = mutation({
   },
 });
 
-/** The learner's own list. Meeting links live on the course view. */
+/** The learner's own list, with the next session to attend. */
 export const mine = query({
   args: {},
   handler: async (ctx) => {
@@ -188,10 +199,15 @@ export const mine = query({
       .withIndex("userId", (q) => q.eq("userId", user._id))
       .order("desc")
       .take(100);
+    const now = Date.now();
     const out = [];
     for (const e of enrolments) {
       if (e.status === "cancelled") continue;
       const course = await ctx.db.get(e.courseId);
+      // Still listed while it is running.
+      const upcoming = (await sessionsOf(ctx, e.courseId)).find(
+        (s) => !s.cancelled && s.startsAt + s.durationMinutes * 60_000 > now,
+      );
       const payment = await ctx.db
         .query("coursePayments")
         .withIndex("enrolmentId", (q) => q.eq("enrolmentId", e._id))
@@ -200,6 +216,8 @@ export const mine = query({
         _id: e._id,
         courseId: e.courseId,
         courseTitle: course?.title ?? "",
+        kind: course?.kind ?? "course",
+        next: upcoming ? { sessionId: upcoming._id, startsAt: upcoming.startsAt } : null,
         status: e.status,
         paymentStatus: payment?.status ?? null,
         childFirstName: e.childFirstName ?? null,

@@ -6,8 +6,9 @@
 // internalMutation behind a signature-verified webhook.
 import type { Doc, Id } from "../../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../../_generated/server";
-import { audit, confirmedSeats } from "../access";
+import { audit, confirmedSeats, sessionsOf } from "../access";
 import { fail } from "../errors";
+import { notify } from "../notify";
 import { cleanPhone, cleanReference, referenceKey, type Operator } from "../model";
 
 export type CollectionAccount = { operator: Operator; number: string; accountName: string };
@@ -51,6 +52,12 @@ export async function isReferenceUsed(ctx: QueryCtx, key: string, except: Id<"co
   return same.some((p) => p._id !== except && (p.status === "confirmed" || p.status === "refunded"));
 }
 
+/** A consultation whose time has passed cannot be delivered: refund instead. */
+export async function isTooLate(ctx: QueryCtx, course: Doc<"courses">, now: number) {
+  if (course.kind !== "consultation") return false;
+  return !(await sessionsOf(ctx, course._id)).some((s) => !s.cancelled && s.startsAt > now);
+}
+
 export async function settlePayment(
   ctx: MutationCtx,
   payment: Doc<"coursePayments">,
@@ -70,6 +77,7 @@ export async function settlePayment(
   if (course?.status !== "published" || scholar?.status !== "approved") fail("course_unavailable");
 
   const now = Date.now();
+  if (await isTooLate(ctx, course, now)) fail("course_unavailable");
   if ((await confirmedSeats(ctx, course._id)) >= course.capacity) fail("course_full");
 
   await ctx.db.patch(payment._id, { status: "confirmed", decidedBy, decidedAt: now });
@@ -82,4 +90,6 @@ export async function settlePayment(
     payment._id,
     `${payment.amountXof} XOF, ${payment.operator} ${payment.reference}`,
   );
+  await notify(ctx, enrolment.userId, "confirmed", `/live-courses/${course._id}`);
+  await notify(ctx, scholar.userId, "booked", "/teach");
 }

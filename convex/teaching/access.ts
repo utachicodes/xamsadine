@@ -3,6 +3,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { fail } from "./errors";
+import { bookableUntil } from "./model";
 
 export async function viewer(ctx: QueryCtx): Promise<Doc<"users"> | null> {
   const userId = await getAuthUserId(ctx);
@@ -37,6 +38,13 @@ export async function requireApprovedScholar(ctx: QueryCtx) {
   return { user, scholar };
 }
 
+/** First name only: learners never see or show a full name or an email. */
+export async function learnerFirstName(ctx: QueryCtx, enrolment: Doc<"enrolments">): Promise<string> {
+  if (enrolment.learnerKind === "child") return enrolment.childFirstName ?? "";
+  const user = await ctx.db.get(enrolment.userId);
+  return (user?.fullName ?? user?.name ?? "").split("@")[0].trim().split(/\s+/)[0];
+}
+
 /** The caller must be an approved scholar AND own this course. */
 export async function requireOwnCourse(ctx: QueryCtx, courseId: Id<"courses">) {
   const { user, scholar } = await requireApprovedScholar(ctx);
@@ -50,7 +58,7 @@ export async function audit(
   ctx: MutationCtx,
   actorUserId: Id<"users">,
   action: string,
-  targetType: "scholar" | "course" | "payment" | "payout" | "settings" | "report",
+  targetType: "scholar" | "course" | "payment" | "payout" | "settings" | "report" | "call",
   targetId: string,
   detail = "",
 ) {
@@ -94,7 +102,16 @@ export async function sessionsOf(ctx: QueryCtx, courseId: Id<"courses">) {
     .collect();
 }
 
-/** The first session still ahead, if any. A course without one cannot be sold. */
+/** The first session that can still be sold, if any. */
+export async function bookableSessionOf(ctx: QueryCtx, course: Doc<"courses">, now: number) {
+  return (
+    (await sessionsOf(ctx, course._id)).find(
+      (s) => !s.cancelled && bookableUntil(course.kind, course.priceXof, s.startsAt) > now,
+    ) ?? null
+  );
+}
+
+/** The first session still ahead, if any. */
 export async function nextSessionOf(ctx: QueryCtx, courseId: Id<"courses">, now: number) {
   return (await sessionsOf(ctx, courseId)).find((s) => !s.cancelled && s.startsAt > now) ?? null;
 }

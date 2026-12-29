@@ -27,7 +27,7 @@ export default function ManageTeaching() {
 
   if (!data) return <Page><Loading /></Page>;
   const waiting = {
-    payments: data.payments.filter((p) => p.status === 'submitted').length,
+    payments: data.payments.filter((p) => p.status === 'submitted' || p.refundDue).length,
     scholars: data.scholars.filter((s) => s.status === 'pending').length,
     reports: data.reports.length,
   } as Partial<Record<keyof typeof TABS, number>>;
@@ -35,6 +35,14 @@ export default function ManageTeaching() {
   return (
     <Page>
       <h1 className="text-2xl font-bold">{tr({ en: 'Teaching portal', fr: 'Portail d’enseignement' })}</h1>
+      {!data.callsConfigured && (
+        <p role="alert" className="rounded-lg border border-destructive p-3 text-sm">
+          {tr({
+            en: 'Calls are not set up: nobody can join a session. Set LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET on the server (see DEPLOYMENT.md).',
+            fr: 'Les appels ne sont pas configurés : personne ne peut rejoindre une séance. Définissez LIVEKIT_URL, LIVEKIT_API_KEY et LIVEKIT_API_SECRET sur le serveur (voir DEPLOYMENT.md).',
+          })}
+        </p>
+      )}
       <div className="flex gap-2 overflow-x-auto" role="tablist">
         {(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => (
           <Button key={key} role="tab" aria-selected={tab === key} size="sm" variant={tab === key ? 'default' : 'outline'} onClick={() => setTab(key)}>
@@ -89,7 +97,8 @@ function NoteAction({
 function Payments({ payments }: { payments: Overview['payments'] }) {
   const tr = useText();
   if (payments.length === 0) return <Empty />;
-  const ordered = [...payments].sort((a, b) => Number(b.status === 'submitted') - Number(a.status === 'submitted'));
+  const urgent = (p: Overview['payments'][number]) => p.status === 'submitted' || p.refundDue;
+  const ordered = [...payments].sort((a, b) => Number(urgent(b)) - Number(urgent(a)));
   return (
     <>
       <p className="text-sm text-muted-foreground">
@@ -124,8 +133,10 @@ function Payment({ payment: p }: { payment: Overview['payments'][number] }) {
         {p.payer.name} · {p.payer.email}
         {p.submittedAt && ` · ${format.date(p.submittedAt)}`}
       </p>
+      {p.sessionAt && <p className="text-sm">{tr({ en: 'Consultation on', fr: 'Consultation le' })} {format.date(p.sessionAt)}</p>}
+      {p.refundDue && <p role="alert" className="text-sm text-destructive">{tr({ en: 'The teacher withdrew this time: refund this payment.', fr: 'L’enseignant a retiré ce créneau : remboursez ce paiement.' })}</p>}
       {p.duplicateReference && <p role="alert" className="text-sm text-destructive">{tr({ en: 'This receipt number was already used.', fr: 'Ce numéro de transaction a déjà servi.' })}</p>}
-      {p.status === 'submitted' && !p.courseAvailable && <p role="alert" className="text-sm text-destructive">{tr({ en: 'The course is closed: refund this payment.', fr: 'Le cours est fermé : remboursez ce paiement.' })}</p>}
+      {p.status === 'submitted' && !p.refundDue && !p.courseAvailable && <p role="alert" className="text-sm text-destructive">{tr({ en: 'The course is closed: refund this payment.', fr: 'Le cours est fermé : remboursez ce paiement.' })}</p>}
       {p.status === 'submitted' && p.courseFull && <p role="alert" className="text-sm text-destructive">{tr({ en: 'The course is full: refund this payment.', fr: 'Le cours est complet : remboursez ce paiement.' })}</p>}
 
       {p.status === 'submitted' && (

@@ -3,6 +3,7 @@ import { useQuery } from 'convex/react';
 import { api } from '../../../convex/_generated/api';
 import type { Subject, TeachingLanguage } from '../../../convex/teaching/model';
 import { LANGUAGE_LABELS, SUBJECT_LABELS, useFormat, useText } from '@/components/teaching/labels';
+import { SlotList } from '@/components/teaching/SlotList';
 import { ReportForm } from '@/components/teaching/ReportForm';
 import { Loading, Page, Section } from '@/components/teaching/ui';
 
@@ -11,6 +12,8 @@ export default function Scholar() {
   const format = useFormat();
   const { scholarId = '' } = useParams();
   const scholar = useQuery(api.teaching.scholars.profile, { scholarId });
+
+  const slots = useQuery(api.teaching.consultations.available, { scholarId });
 
   if (scholar === undefined) return <Page><Loading /></Page>;
   if (scholar === null) {
@@ -31,6 +34,13 @@ export default function Scholar() {
       <p className="whitespace-pre-line">{scholar.bio}</p>
       <Section title={tr({ en: 'Studies', fr: 'Parcours' })}>
         <p className="whitespace-pre-line text-sm">{scholar.qualifications}</p>
+      </Section>
+      <Section title={tr({ en: 'Private consultation', fr: 'Consultation privée' })}>
+        {slots && slots.length > 0 ? (
+          <SlotList slots={slots} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{tr({ en: 'No free time at the moment.', fr: 'Aucun créneau libre pour le moment.' })}</p>
+        )}
       </Section>
       <Section title={tr({ en: 'Courses', fr: 'Cours' })}>
         {scholar.courses.length === 0 && <p className="text-sm text-muted-foreground">{tr({ en: 'No open course.', fr: 'Aucun cours ouvert.' })}</p>}

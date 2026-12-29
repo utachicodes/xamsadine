@@ -6,7 +6,6 @@ export type TeachingErrorCode =
   | "forbidden"
   | "not_found"
   | "invalid_input"
-  | "invalid_meeting_url"
   | "not_approved_scholar"
   | "application_exists"
   | "adult_required"
@@ -24,7 +23,14 @@ export type TeachingErrorCode =
   | "no_upcoming_session"
   | "exceeds_balance"
   | "already_reported"
-  | "limit_reached";
+  | "limit_reached"
+  | "slot_overlap"
+  | "calls_not_configured"
+  | "calls_unavailable"
+  | "call_not_open"
+  | "call_waiting_for_teacher"
+  | "call_ended"
+  | "call_removed";
 
 export type TeachingErrorData = { code: TeachingErrorCode; field?: string };
 

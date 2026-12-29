@@ -6,6 +6,7 @@ import { api } from '../../../convex/_generated/api';
 import {
   MAX_CAPACITY,
   MAX_PRICE_XOF,
+  MAX_SLOTS_AT_ONCE,
   splitFee,
   SUBJECTS,
   TEACHING_LANGUAGES,
@@ -16,7 +17,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { LANGUAGE_LABELS, OPERATOR_LABELS, SUBJECT_LABELS, useFormat, useText } from '@/components/teaching/labels';
+import { JoinLink } from '@/components/teaching/JoinLink';
 import { Check, Field, Loading, NativeSelect, Section, Status } from '@/components/teaching/ui';
+import { useNow } from '@/components/teaching/useNow';
 import { useSubmit } from '@/components/teaching/useAction';
 
 type Dashboard = NonNullable<FunctionReturnType<typeof api.teaching.scholars.dashboard>>;
@@ -32,6 +35,8 @@ export function TeacherDashboard() {
   if (data === null) return null;
   const { totals } = data;
   const canEdit = data.scholar.status === 'approved';
+  const courses = data.courses.filter((c) => c.kind === 'course');
+  const consultations = data.courses.filter((c) => c.kind === 'consultation');
   const figures = [
     [tr({ en: 'Paid by learners', fr: 'Payé par les apprenants' }), totals.grossXof],
     [tr({ en: 'Platform fee', fr: 'Frais de plateforme' }), totals.platformFeeXof],
@@ -85,8 +90,10 @@ export function TeacherDashboard() {
         )}
       </Section>
 
+      <Consultations slots={consultations} canEdit={canEdit} feeBps={data.platformFeeBps} />
+
       <h2 className="text-lg font-semibold">{tr({ en: 'My courses', fr: 'Mes cours' })}</h2>
-      {data.courses.map((course) => (
+      {courses.map((course) => (
         <CourseCard key={course._id} course={course} canEdit={canEdit} feeBps={data.platformFeeBps} />
       ))}
       {canEdit &&
@@ -98,6 +105,131 @@ export function TeacherDashboard() {
           <Button className="w-full" onClick={() => setCreating(true)}>{tr({ en: 'Create a course', fr: 'Créer un cours' })}</Button>
         ))}
     </>
+  );
+}
+
+function Consultations({ slots, canEdit, feeBps }: { slots: Course[]; canEdit: boolean; feeBps: number }) {
+  const tr = useText();
+  const format = useFormat();
+  const now = useNow(60_000);
+  const cancel = useMutation(api.teaching.consultations.cancel);
+  const { busy, submit } = useSubmit();
+  const [adding, setAdding] = useState(false);
+  const upcoming = slots
+    .flatMap((slot) => slot.sessions.map((session) => ({ slot, session })))
+    .filter(({ session }) => !session.cancelled && session.closesAt > now)
+    .sort((a, b) => a.session.startsAt - b.session.startsAt);
+
+  return (
+    <Section title={tr({ en: 'Private consultations', fr: 'Consultations privées' })}>
+      {upcoming.length === 0 && <p className="text-sm text-muted-foreground">{tr({ en: 'No upcoming time slot.', fr: 'Aucun créneau à venir.' })}</p>}
+      <ul className="divide-y divide-border">
+        {upcoming.map(({ slot, session }) => {
+          const guest = slot.learners[0];
+          return (
+            <li key={session._id} className="space-y-1 py-2 text-sm">
+              <p className="font-medium">
+                {format.date(session.startsAt)} · {session.durationMinutes} min ·{' '}
+                {slot.priceXof === 0 ? tr({ en: 'Free', fr: 'Gratuit' }) : format.money(slot.priceXof)}
+              </p>
+              <p className="text-muted-foreground">
+                {guest
+                  ? `${tr({ en: 'Booked by', fr: 'Réservé par' })} ${guest.firstName}`
+                  : slot.awaitingPayment > 0
+                    ? tr({ en: 'Awaiting payment', fr: 'En attente de paiement' })
+                    : tr({ en: 'Not booked yet', fr: 'Pas encore réservé' })}
+              </p>
+              {guest?.bookingNote && <p className="whitespace-pre-line rounded-lg bg-muted p-2">{guest.bookingNote}</p>}
+              {canEdit && (
+                <div className="flex flex-wrap items-center gap-3">
+                  {guest && <JoinLink session={session} host />}
+                  <button
+                    type="button"
+                    className="text-destructive underline"
+                    disabled={busy}
+                    onClick={() => {
+                      const question = tr({ en: 'Withdraw this time? Anyone who booked it will be told.', fr: 'Retirer ce créneau ? La personne qui l’a réservé sera prévenue.' });
+                      if (window.confirm(question)) void submit(() => cancel({ sessionId: session._id }), { en: 'Withdrawn.', fr: 'Retiré.' });
+                    }}
+                  >
+                    {tr({ en: 'Withdraw', fr: 'Retirer' })}
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {canEdit &&
+        (adding ? (
+          <SlotForm feeBps={feeBps} onDone={() => setAdding(false)} />
+        ) : (
+          <Button variant="outline" onClick={() => setAdding(true)}>{tr({ en: 'Open time slots', fr: 'Ouvrir des créneaux' })}</Button>
+        ))}
+    </Section>
+  );
+}
+
+function SlotForm({ feeBps, onDone }: { feeBps: number; onDone: () => void }) {
+  const tr = useText();
+  const format = useFormat();
+  const open = useMutation(api.teaching.consultations.open);
+  const { busy, submit } = useSubmit();
+  const [when, setWhen] = useState('');
+  const [minutes, setMinutes] = useState('30');
+  const [count, setCount] = useState('1');
+  const [price, setPrice] = useState('0');
+  const [language, setLanguage] = useState<TeachingLanguage>('wolof');
+  const split = splitFee(Number(price) || 0, feeBps);
+
+  return (
+    <form
+      className="space-y-3 rounded-lg border border-border p-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const saved = await submit(
+          () =>
+            open({
+              startsAt: new Date(when).getTime(),
+              durationMinutes: Number(minutes),
+              count: Number(count),
+              priceXof: Number(price),
+              language,
+            }),
+          { en: 'Open for booking.', fr: 'Ouvert à la réservation.' },
+        );
+        if (saved) onDone();
+      }}
+    >
+      <Field label={tr({ en: 'First slot starts', fr: 'Début du premier créneau' })} hint={Intl.DateTimeFormat().resolvedOptions().timeZone}>
+        <Input required type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+      </Field>
+      <Field label={tr({ en: 'Length of each slot (minutes)', fr: 'Durée de chaque créneau (minutes)' })}>
+        <Input required type="number" min={15} max={120} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+      </Field>
+      <Field label={tr({ en: 'How many slots in a row', fr: 'Nombre de créneaux à la suite' })}>
+        <Input required type="number" min={1} max={MAX_SLOTS_AT_ONCE} value={count} onChange={(e) => setCount(e.target.value)} />
+      </Field>
+      <Field label={tr({ en: 'Language', fr: 'Langue' })}>
+        <NativeSelect value={language} onChange={(e) => setLanguage(e.target.value as TeachingLanguage)}>
+          {TEACHING_LANGUAGES.map((l) => <option key={l} value={l}>{tr(LANGUAGE_LABELS[l])}</option>)}
+        </NativeSelect>
+      </Field>
+      <Field
+        label={tr({ en: 'Price per slot (FCFA, 0 = free)', fr: 'Prix par créneau (FCFA, 0 = gratuit)' })}
+        hint={
+          Number(price) > 0
+            ? `${tr({ en: 'You receive', fr: 'Vous recevez' })} ${format.money(split.scholarNetXof)}. ${tr({ en: 'Paid slots close 12 hours ahead, so that the payment can be checked.', fr: 'Les créneaux payants ferment 12 heures avant, le temps de vérifier le paiement.' })}`
+            : undefined
+        }
+      >
+        <Input required type="number" inputMode="numeric" min={0} max={MAX_PRICE_XOF} step={1} value={price} onChange={(e) => setPrice(e.target.value)} />
+      </Field>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={busy}>{tr({ en: 'Open', fr: 'Ouvrir' })}</Button>
+        <Button type="button" variant="ghost" onClick={onDone}>{tr({ en: 'Close', fr: 'Fermer' })}</Button>
+      </div>
+    </form>
   );
 }
 
@@ -138,10 +270,8 @@ function CourseCard({ course, canEdit, feeBps }: { course: Course; canEdit: bool
               {s.title} · {format.date(s.startsAt)} · {s.durationMinutes} min
             </p>
             {!s.cancelled && (
-              <div className="flex flex-wrap gap-3">
-                <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                  {tr({ en: 'Open meeting', fr: 'Ouvrir la réunion' })}
-                </a>
+              <div className="flex flex-wrap items-center gap-3">
+                {canEdit && course.status !== 'draft' && <JoinLink session={s} host />}
                 {editable && (
                   <>
                     <button type="button" className="underline" onClick={() => setSessionId(s._id)}>{tr({ en: 'Change', fr: 'Modifier' })}</button>
@@ -270,14 +400,13 @@ function SessionForm({
   const [title, setTitle] = useState(session?.title ?? '');
   const [when, setWhen] = useState(session ? localInputValue(session.startsAt) : '');
   const [minutes, setMinutes] = useState(String(session?.durationMinutes ?? 60));
-  const [meetingUrl, setMeetingUrl] = useState(session?.meetingUrl ?? '');
 
   return (
     <form
       className="space-y-3 rounded-lg border border-border p-3"
       onSubmit={async (e) => {
         e.preventDefault();
-        const values = { title, startsAt: new Date(when).getTime(), durationMinutes: Number(minutes), meetingUrl };
+        const values = { title, startsAt: new Date(when).getTime(), durationMinutes: Number(minutes) };
         const saved = await submit(
           () => (session ? update({ sessionId: session._id, ...values }) : add({ courseId, ...values })),
           { en: 'Saved.', fr: 'Enregistré.' },
@@ -294,15 +423,9 @@ function SessionForm({
       <Field label={tr({ en: 'Length in minutes', fr: 'Durée en minutes' })}>
         <Input required type="number" min={15} max={240} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
       </Field>
-      <Field
-        label={tr({ en: 'Meeting link', fr: 'Lien de la réunion' })}
-        hint={tr({
-          en: 'Google Meet, Zoom, Jitsi or Teams. Only confirmed learners see it, but they can forward it: turn on the waiting room.',
-          fr: 'Google Meet, Zoom, Jitsi ou Teams. Seuls les apprenants confirmés le voient, mais ils peuvent le transférer : activez la salle d’attente.',
-        })}
-      >
-        <Input required type="url" value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} />
-      </Field>
+      <p className="text-xs text-muted-foreground">
+        {tr({ en: 'The session takes place here, on XamSaDine. No link to share.', fr: 'La séance se déroule ici, sur XamSaDine. Aucun lien à partager.' })}
+      </p>
       <div className="flex gap-2">
         <Button type="submit" disabled={busy}>{tr({ en: 'Save session', fr: 'Enregistrer la séance' })}</Button>
         <Button type="button" variant="ghost" onClick={onDone}>{tr({ en: 'Close', fr: 'Fermer' })}</Button>

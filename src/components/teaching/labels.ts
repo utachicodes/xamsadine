@@ -66,10 +66,6 @@ const ERRORS: Record<TeachingErrorCode, Text> = {
   forbidden: { en: 'You are not allowed to do that.', fr: 'Vous n’avez pas le droit de faire cela.' },
   not_found: { en: 'This no longer exists.', fr: 'Cet élément n’existe plus.' },
   invalid_input: { en: 'Please check this field', fr: 'Vérifiez ce champ' },
-  invalid_meeting_url: {
-    en: 'Use an https link from Google Meet, Zoom, Jitsi or Microsoft Teams.',
-    fr: 'Utilisez un lien https Google Meet, Zoom, Jitsi ou Microsoft Teams.',
-  },
   not_approved_scholar: { en: 'Only approved scholars can do this.', fr: 'Réservé aux enseignants approuvés.' },
   application_exists: { en: 'You have already applied.', fr: 'Vous avez déjà postulé.' },
   adult_required: { en: 'You must be 18 or older.', fr: 'Vous devez avoir 18 ans ou plus.' },
@@ -100,6 +96,16 @@ const ERRORS: Record<TeachingErrorCode, Text> = {
   exceeds_balance: { en: 'That is more than what is owed.', fr: 'Ce montant dépasse le solde dû.' },
   already_reported: { en: 'You already reported this.', fr: 'Vous avez déjà fait un signalement.' },
   limit_reached: { en: 'Limit reached.', fr: 'Limite atteinte.' },
+  slot_overlap: { en: 'You already have a session at that time.', fr: 'Vous avez déjà une séance à ce moment-là.' },
+  calls_not_configured: { en: 'Calls are not set up yet.', fr: 'Les appels ne sont pas encore configurés.' },
+  calls_unavailable: {
+    en: 'The call service is not responding. Try again in a moment.',
+    fr: 'Le service d’appel ne répond pas. Réessayez dans un instant.',
+  },
+  call_not_open: { en: 'This call is not open at the moment.', fr: 'Cet appel n’est pas ouvert pour le moment.' },
+  call_waiting_for_teacher: { en: 'The teacher has not arrived yet.', fr: 'L’enseignant n’est pas encore arrivé.' },
+  call_ended: { en: 'The teacher has ended this call.', fr: 'L’enseignant a terminé cet appel.' },
+  call_removed: { en: 'You no longer have access to this call.', fr: 'Vous n’avez plus accès à cet appel.' },
 };
 
 export function useText() {

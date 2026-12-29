@@ -7,7 +7,9 @@ import type { Operator, Subject, TeachingLanguage } from '../../../convex/teachi
 import { useAuthz } from '@/auth/useAuthz';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { LANGUAGE_LABELS, OPERATOR_LABELS, SUBJECT_LABELS, useFormat, useText } from '@/components/teaching/labels';
+import { JoinLink } from '@/components/teaching/JoinLink';
 import { ReportForm } from '@/components/teaching/ReportForm';
 import { Check, Field, Loading, NativeSelect, Page, Section, Status } from '@/components/teaching/ui';
 import { useSubmit } from '@/components/teaching/useAction';
@@ -33,16 +35,24 @@ export default function Course() {
   }
 
   const free = course.priceXof === 0;
+  const consultation = course.kind === 'consultation';
+  const seats = course.myEnrolments.filter((e) => e.status === 'confirmed');
   const hasSelf = course.myEnrolments.some((e) => e.learnerKind === 'self' && e.status !== 'refunded');
 
   return (
     <Page>
-      <Link to="/live-courses" className="text-sm underline">← {tr({ en: 'All courses', fr: 'Tous les cours' })}</Link>
+      {consultation ? (
+        <Link to="/consultations" className="text-sm underline">← {tr({ en: 'All times', fr: 'Tous les créneaux' })}</Link>
+      ) : (
+        <Link to="/live-courses" className="text-sm underline">← {tr({ en: 'All courses', fr: 'Tous les cours' })}</Link>
+      )}
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold text-foreground">{course.title}</h1>
+        <h1 className="text-2xl font-bold text-foreground">
+          {consultation ? tr({ en: 'Private consultation', fr: 'Consultation privée' }) : course.title}
+        </h1>
         <p className="text-sm text-muted-foreground">
           <Link to={`/scholars/${course.scholar._id}`} className="underline">{course.scholar.displayName}</Link>
-          {' · '}{tr(SUBJECT_LABELS[course.subject as Subject])}
+          {!consultation && ` · ${tr(SUBJECT_LABELS[course.subject as Subject])}`}
           {' · '}{tr(LANGUAGE_LABELS[course.language as TeachingLanguage])}
         </p>
         <p className="text-xl font-semibold text-primary">
@@ -53,7 +63,10 @@ export default function Course() {
             {tr({ en: 'Platform fee included in the price', fr: 'Frais de plateforme inclus dans le prix' })} : {format.percent(course.platformFeeBps)}
           </p>
         )}
-        {!course.available && (
+        {consultation && !course.available && course.myEnrolments.length === 0 && !course.isOwner && (
+          <p role="alert" className="text-sm">{tr({ en: 'This time can no longer be booked.', fr: 'Ce créneau ne peut plus être réservé.' })}</p>
+        )}
+        {!consultation && !course.available && (
           <p role="alert" className="rounded-lg border border-destructive p-3 text-sm">
             {tr({
               en: 'This course is closed to new learners. If you have paid and cannot join, report a problem below.',
@@ -63,33 +76,38 @@ export default function Course() {
         )}
       </header>
 
-      <p className="whitespace-pre-line text-foreground">{course.description}</p>
+      {consultation ? (
+        <p>
+          {tr({
+            en: 'A one-to-one call with the teacher, by video or audio only. It takes place on this site, and nobody else can join.',
+            fr: 'Un appel individuel avec l’enseignant, en vidéo ou en audio seul. Il se déroule sur ce site et personne d’autre ne peut le rejoindre.',
+          })}
+        </p>
+      ) : (
+        <p className="whitespace-pre-line text-foreground">{course.description}</p>
+      )}
 
       {course.myEnrolments.map((e) => (
         <Enrolment key={e._id} enrolment={e} course={course} />
       ))}
 
-      <Section title={tr({ en: 'Live sessions', fr: 'Séances en direct' })}>
+      <Section title={consultation ? tr({ en: 'When', fr: 'Quand' }) : tr({ en: 'Live sessions', fr: 'Séances en direct' })}>
         {course.sessions.length === 0 && <p className="text-sm text-muted-foreground">{tr({ en: 'No session yet.', fr: 'Pas encore de séance.' })}</p>}
         <ul className="divide-y divide-border">
           {course.sessions.map((s) => (
             <li key={s._id} className="py-2 text-sm">
-              <p className={s.cancelled ? 'line-through text-muted-foreground' : 'font-medium text-foreground'}>{s.title}</p>
+              {!consultation && <p className={s.cancelled ? 'line-through text-muted-foreground' : 'font-medium text-foreground'}>{s.title}</p>}
               <p className="text-muted-foreground">
                 {format.date(s.startsAt)} · {s.durationMinutes} min
                 {s.cancelled && ` · ${tr({ en: 'Cancelled', fr: 'Annulée' })}`}
               </p>
-              {s.meetingUrl && (
-                <a href={s.meetingUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
-                  {tr({ en: 'Join the session', fr: 'Rejoindre la séance' })} ({new URL(s.meetingUrl).hostname})
-                </a>
-              )}
+              {s.canJoin && <JoinLink session={s} host={course.isOwner} seat={seats.length === 1 ? seats[0]._id : undefined} />}
             </li>
           ))}
         </ul>
-        {!course.sessions.some((s) => s.meetingUrl) && !course.isOwner && (
+        {seats.length === 0 && !course.isOwner && (
           <p className="text-xs text-muted-foreground">
-            {tr({ en: 'The meeting link appears once your place is confirmed.', fr: 'Le lien de la séance apparaît quand votre place est confirmée.' })}
+            {tr({ en: 'Sessions take place here, on XamSaDine. You can join once your place is confirmed.', fr: 'Les séances se déroulent ici, sur XamSaDine. Vous pourrez rejoindre quand votre place sera confirmée.' })}
           </p>
         )}
       </Section>
@@ -97,10 +115,12 @@ export default function Course() {
       {course.available && !course.isOwner && (
         !isAuthenticated ? (
           <Button asChild className="w-full">
-            <Link to="/login" state={{ from: pathname }}>{tr({ en: 'Sign in to enrol', fr: 'Se connecter pour s’inscrire' })}</Link>
+            <Link to="/login" state={{ from: pathname }}>{consultation ? tr({ en: 'Sign in to book', fr: 'Se connecter pour réserver' }) : tr({ en: 'Sign in to enrol', fr: 'Se connecter pour s’inscrire' })}</Link>
           </Button>
         ) : hasSelf && !course.openToChildren ? null : course.seatsLeft === 0 ? (
-          <p className="text-center font-medium">{tr({ en: 'This course is full.', fr: 'Ce cours est complet.' })}</p>
+          <p className="text-center font-medium">
+            {consultation ? tr({ en: 'This time is already booked.', fr: 'Ce créneau est déjà réservé.' }) : tr({ en: 'This course is full.', fr: 'Ce cours est complet.' })}
+          </p>
         ) : !free && !course.paymentsOpen ? (
           <p className="text-center text-muted-foreground">
             {tr({ en: 'Paid enrolment is not open yet.', fr: 'Les inscriptions payantes ne sont pas encore ouvertes.' })}
@@ -115,7 +135,11 @@ export default function Course() {
         <p className="whitespace-pre-line text-sm text-muted-foreground">{course.scholar.bio}</p>
       </Section>
 
-      {!course.isOwner && <ReportForm targetType="course" targetId={course._id} />}
+      {!course.isOwner && (
+        consultation
+          ? <ReportForm targetType="scholar" targetId={course.scholar._id} />
+          : <ReportForm targetType="course" targetId={course._id} />
+      )}
     </Page>
   );
 }
@@ -129,11 +153,13 @@ function EnrolForm({ course, hasSelf }: { course: CourseData; hasSelf: boolean }
   const [guardianConsent, setGuardianConsent] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [birthYear, setBirthYear] = useState('');
+  const [note, setNote] = useState('');
+  const consultation = course.kind === 'consultation';
   // A self enrolment can appear after this form mounted.
   const who = hasSelf ? 'child' : kind;
 
   return (
-    <Section title={tr({ en: 'Enrol', fr: 'S’inscrire' })}>
+    <Section title={consultation ? tr({ en: 'Book', fr: 'Réserver' }) : tr({ en: 'Enrol', fr: 'S’inscrire' })}>
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -141,6 +167,7 @@ function EnrolForm({ course, hasSelf }: { course: CourseData; hasSelf: boolean }
           void submit(async () => {
             await enrol({
               courseId: course._id,
+              note: consultation && note.trim() ? note : undefined,
               learner:
                 who === 'self'
                   ? { kind: 'self', isAdult }
@@ -179,8 +206,16 @@ function EnrolForm({ course, hasSelf }: { course: CourseData; hasSelf: boolean }
             </Check>
           </>
         )}
+        {consultation && (
+          <Field
+            label={tr({ en: 'What would you like to talk about? (optional)', fr: 'De quoi souhaitez-vous parler ? (facultatif)' })}
+            hint={tr({ en: 'Only the teacher can read this in the app.', fr: 'Dans l’application, seul l’enseignant peut le lire.' })}
+          >
+            <Textarea maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+        )}
         <Button type="submit" className="w-full" disabled={busy || (who === 'self' ? !isAdult : !guardianConsent)}>
-          {tr({ en: 'Reserve my place', fr: 'Réserver la place' })}
+          {consultation ? tr({ en: 'Book this time', fr: 'Réserver ce créneau' }) : tr({ en: 'Reserve my place', fr: 'Réserver la place' })}
         </Button>
       </form>
     </Section>
@@ -210,10 +245,18 @@ function Enrolment({ enrolment, course }: { enrolment: CourseData['myEnrolments'
       title={
         enrolment.learnerKind === 'child'
           ? `${tr({ en: 'Enrolment of', fr: 'Inscription de' })} ${enrolment.childFirstName}`
-          : tr({ en: 'Your enrolment', fr: 'Votre inscription' })
+          : course.kind === 'consultation'
+            ? tr({ en: 'Your booking', fr: 'Votre réservation' })
+            : tr({ en: 'Your enrolment', fr: 'Votre inscription' })
       }
     >
       <Status value={payment?.status === 'submitted' && enrolment.status === 'awaiting_payment' ? 'submitted' : enrolment.status} />
+      {enrolment.bookingNote && <p className="whitespace-pre-line text-sm text-muted-foreground">{enrolment.bookingNote}</p>}
+      {toPay && enrolment.holdUntil && (
+        <p className="text-sm">
+          {tr({ en: 'Your place is held until', fr: 'Votre place est réservée jusqu’au' })} <strong>{format.date(enrolment.holdUntil)}</strong>.
+        </p>
+      )}
       {payment?.note && <p className="text-sm text-destructive">{payment.note}</p>}
 
       {toPay && accounts.length > 0 && (
@@ -274,7 +317,9 @@ function Enrolment({ enrolment, course }: { enrolment: CourseData['myEnrolments'
           disabled={busy}
           onClick={() => void submit(() => cancel({ enrolmentId: enrolment._id }))}
         >
-          {tr({ en: 'Cancel this enrolment', fr: 'Annuler cette inscription' })}
+          {course.kind === 'consultation'
+            ? tr({ en: 'Cancel this booking', fr: 'Annuler cette réservation' })
+            : tr({ en: 'Cancel this enrolment', fr: 'Annuler cette inscription' })}
         </button>
       )}
     </Section>
